@@ -56,6 +56,7 @@
   const gewertet = spiele.filter(g => g.gewertet);
   const offen = spiele.filter(g => g.offen);
   const urteile = spiele.filter(g => g.urteil);
+  const URTEIL_HAND = window.HB_URTEILE || {};
   const ligaName = normalisiere((roh[0] && roh[0].phase && roh[0].phase.name) || 'Liga').replace(/\s*\(\d+\)$/, '');
   const DETAILS = window.HB_DETAILS || {};
 
@@ -111,22 +112,40 @@
   // Offizielle Tabelle nur, wenn sie alle beendeten Spiele enthält. handball.net zieht sie oft erst Tage später
   // nach; dann rechnet die App selbst und übernimmt aus der offiziellen nur die Punkte aus Urteilen.
   const offAlle = Object.keys(offiziell).length === teamIds.length;
-  const offAktuell = offAlle && Object.values(offiziell).reduce((a, z) => a + z.played, 0) >= 2 * (gewertet.length + urteile.length);
+  const urteileAuto = urteile.filter(g => !URTEIL_HAND[g.id]);
+  const offAktuell = offAlle && Object.values(offiziell).reduce((a, z) => a + z.played, 0) >= 2 * (gewertet.length + urteileAuto.length);
   const bonus = {};
   let tabelle;
   if (offAktuell) {
     tabelle = Object.values(offiziell).sort((a, b) => a.position - b.position).map(z => ({ id: z.team.id, sp: z.played, s: z.won, u: z.drawn, n: z.lost, tp: z.goals_for, tm: z.goals_against, pkt: z.points }));
     tabelle.forEach(z => { const e = eigeneTab.find(x => x.id === z.id); bonus[z.id] = Math.max(0, z.pkt - e.pkt); });
+    // Von Hand eingetragene Wertungen dazurechnen, solange die offizielle Tabelle das Spiel noch nicht zählt
+    tabelle.forEach(z => {
+      const bekannt = gewertet.concat(urteileAuto).filter(g => g.heim === z.id || g.gast === z.id).length;
+      if (z.sp > bekannt) return;
+      urteile.filter(g => URTEIL_HAND[g.id] && (g.heim === z.id || g.gast === z.id)).forEach(g => {
+        const p = g.heim === z.id ? URTEIL_HAND[g.id].heim : URTEIL_HAND[g.id].gast, q = g.heim === z.id ? URTEIL_HAND[g.id].gast : URTEIL_HAND[g.id].heim;
+        z.pkt += p; z.sp += 1; if (p > q) z.s += 1; else if (p < q) z.n += 1; else z.u += 1;
+        bonus[z.id] = (bonus[z.id] || 0) + p;
+      });
+    });
+    tabelle.sort((a, b) => b.pkt - a.pkt || (b.tp - b.tm) - (a.tp - a.tm) || b.tp - a.tp);
   } else {
-    const urteilVon = id => urteile.filter(g => g.heim === id || g.gast === id).length;
+    // Von Hand eingetragene Wertungen (daten/urteile.js) gehen vor, die übrigen Urteile kommen aus der offiziellen Tabelle
+    const urteilVon = id => urteile.filter(g => (g.heim === id || g.gast === id) && !URTEIL_HAND[g.id]).length;
     tabelle = eigeneTab.map(z => {
       const r = { id: z.id, sp: z.sp, s: z.s, u: z.u, n: z.n, tp: z.tp, tm: z.tm, pkt: z.pkt, mpkt: z.mpkt }, nu = urteilVon(z.id);
+      urteile.filter(g => URTEIL_HAND[g.id] && (g.heim === z.id || g.gast === z.id)).forEach(g => {
+        const p = g.heim === z.id ? URTEIL_HAND[g.id].heim : URTEIL_HAND[g.id].gast, q = g.heim === z.id ? URTEIL_HAND[g.id].gast : URTEIL_HAND[g.id].heim;
+        r.pkt += p; r.mpkt += q; r.sp += 1; if (p > q) r.s += 1; else if (p < q) r.n += 1; else r.u += 1;
+        bonus[z.id] = (bonus[z.id] || 0) + p;
+      });
       if (!nu) return r;
       // Punkte aus Urteilen: offizielle Punkte minus eigene Punkte aus genauso vielen gewerteten Spielen wie offiziell gezählt
       const o = offiziell[z.id], frueh = gewertet.filter(g => g.heim === z.id || g.gast === z.id).slice(0, o ? Math.max(0, o.played - nu) : 0);
       const pFrueh = frueh.reduce((a, g) => { const eig = g.heim === z.id ? g.toreHeim - g.toreGast : g.toreGast - g.toreHeim; return a + (eig > 0 ? 2 : eig === 0 ? 1 : 0); }, 0);
       const b = o ? Math.max(0, Math.min(2 * nu, o.points - pFrueh)) : 0;
-      bonus[z.id] = b; r.pkt += b; r.sp += nu; r.s += Math.floor(b / 2); r.n += nu - Math.floor(b / 2); r.mpkt += 2 * nu - b;
+      bonus[z.id] = (bonus[z.id] || 0) + b; r.pkt += b; r.sp += nu; r.s += Math.floor(b / 2); r.n += nu - Math.floor(b / 2); r.mpkt += 2 * nu - b;
       return r;
     }).sort((x, y) => y.pkt - x.pkt || x.mpkt - y.mpkt || (y.tp - y.tm) - (x.tp - x.tm) || y.tp - x.tp);
   }
@@ -163,7 +182,7 @@
     return { neu, von: new Date(tag(neu[0].datum)), bis: new Date(jungst), platzVorher: platzV(UNSER), platzJetzt: platz(UNSER), vorbei, zurueck, chancen, chanceVon: g => chancen.find(x => x.g === g) };
   })();
   function ergebnisSatz(g) {
-    if (g.urteil) return `${kurz(g.heim)} gegen ${kurz(g.gast)} am grünen Tisch gewertet`;
+    if (g.urteil) return URTEIL_HAND[g.id] ? `${kurz(g.heim)} gegen ${kurz(g.gast)}: ${URTEIL_HAND[g.id].notiz}` : `${kurz(g.heim)} gegen ${kurz(g.gast)} am grünen Tisch gewertet`;
     const sieger = g.toreHeim > g.toreGast ? g.heim : g.toreHeim < g.toreGast ? g.gast : null;
     const st = g.toreHeim >= g.toreGast ? stand(g.toreHeim, g.toreGast) : stand(g.toreGast, g.toreHeim);
     if (!sieger) return `${kurz(g.heim)} und ${kurz(g.gast)} spielen ${stand(g.toreHeim, g.toreGast)} unentschieden`;
@@ -1292,7 +1311,7 @@
     const seg = `<div class="seg">${[['tabelle', 'Tabelle'], ['verlauf', 'Verlauf'], ['saison', 'Saisonende']].map(([k, l]) => `<button data-ui="tabelleAnsicht" data-wert="${k}" class="${ui.tabelleAnsicht === k ? 'an' : ''}">${l}</button>`).join('')}</div>`;
     let inhalt = '';
     const tabHinweis = AEND && fokus === UNSER && AEND.platzJetzt !== AEND.platzVorher ? `<div class="hinweis aend-hinweis">${aendIco()}<span>${esc(AEND.neu.map(ergebnisSatz).join('; '))}. ${esc(platzSatz(AEND))}<span class="cap" style="display:block">Aktualisiert am ${aendSeit()}</span></span></div>` : '';
-    if (ui.tabelleAnsicht === 'tabelle') inhalt = tabHinweis + modul('', tabelleHtml(tabelle), { fuss: `${offAktuell ? 'Tabelle laut handball.net.' : 'Aus den Ergebnissen berechnet, weil die Tabelle bei handball.net noch nicht alle Spiele enthält.'} Team antippen für Details.${urteile.length ? ` ${urteile.length} Spiel${urteile.length > 1 ? 'e' : ''} am grünen Tisch gewertet.` : ''}` });
+    if (ui.tabelleAnsicht === 'tabelle') inhalt = tabHinweis + modul('', tabelleHtml(tabelle), { fuss: `${offAktuell ? 'Tabelle laut handball.net.' : 'Aus den Ergebnissen berechnet, weil die Tabelle bei handball.net noch nicht alle Spiele enthält.'}${Object.keys(URTEIL_HAND).length ? ' Wertung am grünen Tisch von Hand ergänzt (daten/urteile.js).' : ''} Team antippen für Details.${urteile.length ? ` ${urteile.length} Spiel${urteile.length > 1 ? 'e' : ''} am grünen Tisch gewertet.` : ''}` });
     if (ui.tabelleAnsicht === 'verlauf') inhalt = modul('Platz je Spieltag', tabellenVerlauf(), { fuss: 'Linie antippen für Details zum Team.' });
     if (ui.tabelleAnsicht === 'saison') {
       const nFest = Object.keys(fest).length;
@@ -1542,7 +1561,7 @@
         html += spalte('local', g.heim) + spalte('visitor', g.gast);
       } else html += `<div class="leer">${ico('info')}<b>Kein Spielbericht</b><p>Für dieses Spiel gibt es keinen Spielbericht. Ergebnis und Chance stehen oben.</p></div>`;
     } else if (g.urteil) {
-      html += '<p class="meta">Dieses Spiel wurde am grünen Tisch gewertet. handball.net zeigt dazu kein Ergebnis.</p>';
+      html += `<p class="meta">${URTEIL_HAND[g.id] ? `${esc(URTEIL_HAND[g.id].notiz)}. Die Wertung (${URTEIL_HAND[g.id].heim}:${URTEIL_HAND[g.id].gast} Punkte) ist von Hand eingetragen, bis handball.net sie in der Tabelle führt.` : 'Dieses Spiel wurde am grünen Tisch gewertet. handball.net zeigt dazu kein Ergebnis.'}</p>`;
     } else {
       const p = prognose(modell, g.heim, g.gast), s = sicht(g);
       html += `${dreiHG(p, g)}${streifenHG(p, g, true)}<div class="cap t2" style="text-align:center;margin-top:8px">${erwartet(p, g)}</div>
