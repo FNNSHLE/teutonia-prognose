@@ -83,7 +83,8 @@
   // ================= Modelle =================
   const modell = schaetzeModell(gewertet, teamIds);
   const vorher = {}, cache = {};
-  gewertet.forEach(g => {
+  // Chance vor dem Anpfiff auch für von Hand gewertete Spiele am grünen Tisch (daten/urteile.js)
+  gewertet.concat(urteile.filter(g => URTEIL_HAND[g.id])).forEach(g => {
     const tag = g.datum.toISOString().slice(0, 10);
     if (!cache[tag]) cache[tag] = schaetzeModell(gewertet.filter(x => x.datum.toISOString().slice(0, 10) < tag), teamIds);
     vorher[g.id] = prognose(cache[tag], g.heim, g.gast);
@@ -474,7 +475,7 @@
 
   // ================= Diagramme =================
   function siegchanceVerlauf(id) {
-    const liste = spiele.filter(g => (g.heim === id || g.gast === id) && !g.urteil);
+    const liste = spiele.filter(g => (g.heim === id || g.gast === id) && (!g.urteil || URTEIL_HAND[g.id]));
     if (liste.length < 2) return '';
     const W = breite(), H = 184, L = 4, R = 8, T = 16, Bt = 28;
     const x = i => L + 44 + i * (W - L - R - 44) / (liste.length - 1);
@@ -482,13 +483,14 @@
     const jede = Math.ceil(liste.length / Math.max(4, Math.floor(W / 64)));
     let pfad = '', punkte = '';
     liste.forEach((g, i) => {
-      const p = g.gewertet ? vorher[g.id] : prognose(modell, g.heim, g.gast);
+      const fertig = g.gewertet || g.urteil;
+      const p = fertig ? vorher[g.id] : prognose(modell, g.heim, g.gast);
       const v = g.heim === id ? p.pHeim : p.pGast;
       pfad += (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1);
       const geg = kurz(g.heim === id ? g.gast : g.heim);
-      const e = g.gewertet ? ergebnisAus(g, id) : null;
+      const e = fertig ? ergebnisAus(g, id) : null;
       const farbe = e ? { S: 'var(--sieg)', U: 'var(--remis)', N: 'var(--niederlage)' }[e] : 'var(--bg-1)';
-      const info = `${g.terminOffen ? 'Termin offen' : tagKurz(g.datum)} ${g.heim === id ? 'gegen' : 'bei'} ${geg} · Siegchance ${pct(v)}` + (g.gewertet ? ` · ${stand(g.toreHeim, g.toreGast)}` : '');
+      const info = `${g.terminOffen ? 'Termin offen' : tagKurz(g.datum)} ${g.heim === id ? 'gegen' : 'bei'} ${geg} · Siegchance ${pct(v)}` + (g.gewertet ? ` · ${stand(g.toreHeim, g.toreGast)}` : g.urteil ? ` · ${ergebnisAus(g, id) === 'S' ? 'Sieg' : ergebnisAus(g, id) === 'N' ? 'Niederlage' : 'Remis'} am grünen Tisch` : '');
       punkte += `<g class="pkt" data-wert="${esc(info)}" data-spiel="${g.id}" style="cursor:pointer"><circle cx="${x(i)}" cy="${y(v)}" r="14" fill="transparent"/><circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="${farbe}" stroke="${e ? farbe : 'var(--accent)'}" stroke-width="2"/></g>`;
       if (i % jede === 0) punkte += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--text-3)">${g.terminOffen ? 'offen' : tagKurz(g.datum)}</text>`;
     });
@@ -1573,6 +1575,7 @@
         html += spalte('local', g.heim) + spalte('visitor', g.gast);
       } else html += `<div class="leer">${ico('info')}<b>Kein Spielbericht</b><p>Für dieses Spiel gibt es keinen Spielbericht. Ergebnis und Chance stehen oben.</p></div>`;
     } else if (g.urteil) {
+      if (URTEIL_HAND[g.id] && vorher[g.id]) html += `<div class="micro">Chance vor dem Spiel</div>${dreiHG(vorher[g.id], g)}${streifenHG(vorher[g.id], g, true)}`;
       html += `<p class="meta">${URTEIL_HAND[g.id] ? `${esc(URTEIL_HAND[g.id].notiz)}. Die Wertung (${URTEIL_HAND[g.id].heim}:${URTEIL_HAND[g.id].gast} Punkte) ist von Hand eingetragen, bis handball.net sie in der Tabelle führt.` : 'Dieses Spiel wurde am grünen Tisch gewertet. handball.net zeigt dazu kein Ergebnis.'}</p>`;
     } else {
       const p = prognose(modell, g.heim, g.gast), s = sicht(g);
@@ -1580,7 +1583,7 @@
         <div class="kacheln" style="margin-top:20px">${[g.heim, g.gast].map(tid => kachel(esc(kurz(tid)), `${platz(tid)}.`, `Teamstärke ${vz(staerke(modell, tid))} Tore · zuletzt ${spieleVon(tid).slice(-3).reverse().map(x => ergebnisAus(x, tid)).join(' ') || 'noch nichts'}`)).join('')}</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${s.dabei ? '<button class="btn prim" data-bereich="matchplan">Matchplan</button>' : ''}<button class="btn${s.dabei ? '' : ' prim'}" data-labor="${g.id}" style="${s.dabei ? '' : 'grid-column:1/-1'}">Durchspielen</button></div>`;
     }
-    oeffneSheet(`${g.gewertet ? 'Ergebnis' : 'Vorschau'} · Spieltag ${g.runde}`, html);
+    oeffneSheet(`${g.gewertet ? 'Ergebnis' : g.urteil ? 'Wertung' : 'Vorschau'} · Spieltag ${g.runde}`, html);
     ergebnisBildZeigen();
   }
 
