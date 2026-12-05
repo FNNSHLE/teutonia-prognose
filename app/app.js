@@ -262,7 +262,13 @@
     return `<div class="ergebnis3">${r.map((v, i) => `<div><div class="w ${farbe(i)}">${v}<span class="pz">%</span></div><div class="lab">${lab[i]}</div></div>`).join('')}</div>`;
   }
   const erwartet = (p, g) => `Erwartet etwa ${esc(kurz(g.heim))} ${Math.round(p.eHeim)}, ${esc(kurz(g.gast))} ${Math.round(p.eGast)}`;
-  const ergebnisAus = (g, id) => { const e = g.heim === id ? g.toreHeim - g.toreGast : g.toreGast - g.toreHeim; return e > 0 ? 'S' : e < 0 ? 'N' : 'U'; };
+  const ergebnisAus = (g, id) => {
+    const u = g.urteil && URTEIL_HAND[g.id];
+    const e = u ? (g.heim === id ? u.heim - u.gast : u.gast - u.heim) : g.heim === id ? g.toreHeim - g.toreGast : g.toreGast - g.toreHeim;
+    return e > 0 ? 'S' : e < 0 ? 'N' : 'U';
+  };
+  // Stand aus Sicht eines Teams; bei einer Wertung am grünen Tisch steht dort „Wertung“
+  const standSicht = (g, id) => g.urteil ? 'Wertung' : g.heim === id ? stand(g.toreHeim, g.toreGast) : stand(g.toreGast, g.toreHeim);
   const SUN = { S: 'Sieg', U: 'Remis', N: 'Niederlage' };
 
   // ================= Icons =================
@@ -338,6 +344,8 @@
   }
   const naechstes = id => offen.filter(g => g.heim === id || g.gast === id)[0];
   const spieleVon = id => gewertet.filter(g => g.heim === id || g.gast === id);
+  // Für Form-Anzeigen: gewertete Spiele plus von Hand gewertete Spiele am grünen Tisch, nach Datum
+  const formVon = id => gewertet.concat(urteile.filter(g => URTEIL_HAND[g.id])).filter(g => g.heim === id || g.gast === id).sort((a, b) => a.datum - b.datum);
   const routeLink = g => g.lat && g.lon ? `<a class="route" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(g.lat + ',' + g.lon)}" target="_blank" rel="noopener">Route</a>` : '';
 
   // ================= Bereiche =================
@@ -444,7 +452,11 @@
       rechts = `<div class="ergbox">${e ? `<span class="sun ${e}" aria-label="${SUN[e]}">${e}</span>` : ''}<div class="tz" style="grid-template-columns:auto"><span>${g.toreHeim}</span><span>${g.toreGast}</span></div></div>${v ? `<div class="cap t3">Halbzeit ${stand(v.halbzeit.heim, v.halbzeit.gast)}</div>` : ''}`;
     } else {
       paar = `<div>${logo(g.heim)}<span>${esc(kurz(g.heim))}</span></div><div>${logo(g.gast)}<span>${esc(kurz(g.gast))}</span></div>`;
-      if (g.urteil) rechts = '<span class="cap t2">am grünen Tisch</span>';
+      if (g.urteil && URTEIL_HAND[g.id]) {
+        const u = URTEIL_HAND[g.id], e = s.dabei ? ergebnisAus(g, fokus) : null;
+        paar = `<div class="${u.heim > u.gast ? 'sieger' : u.heim < u.gast ? 'verl' : ''}">${logo(g.heim)}<span>${esc(kurz(g.heim))}</span></div><div class="${u.gast > u.heim ? 'sieger' : u.gast < u.heim ? 'verl' : ''}">${logo(g.gast)}<span>${esc(kurz(g.gast))}</span></div>`;
+        rechts = `<div class="ergbox">${e ? `<span class="sun ${e}" aria-label="${SUN[e]}">${e}</span>` : ''}<div class="tz" style="grid-template-columns:auto"><span>${u.heim}</span><span>${u.gast}</span></div></div><div class="cap t3">Punkte · am grünen Tisch</div>`;
+      } else if (g.urteil) rechts = '<span class="cap t2">am grünen Tisch</span>';
       else {
         const p = prognose(modell, g.heim, g.gast), w = ausFokus(p, g), r = drei(w.a, w.u, w.b);
         rechts = `<div class="chance">${s.dabei ? `${r[0]}${NB}%` : `<span class="cap t2">Heim ${r[0]}${NB}%</span>`}</div>${streifen(w)}`;
@@ -456,7 +468,7 @@
   function formSun(g, id, gr) { const e = ergebnisAus(g, id); return `<span class="sun ${e}${gr ? ' gross' : ''}" aria-label="${SUN[e]}"${gr ? '' : ' style="width:18px;height:18px;font-size:11px"'}>${e}</span>`; }
   function tabelleHtml(zeilen, kompakt) {
     return `<div class="${kompakt ? 'kompakt' : 'scrollx'}"><table class="tab"><thead><tr><th>#</th><th class="l">Team</th><th>Sp</th><th class="opt">S</th><th class="opt">U</th><th class="opt">N</th><th class="opt tore">Tore</th><th>Diff</th><th>${kompakt ? 'Pkt' : 'Punkte'}</th><th class="opt l form" style="padding-left:12px">Form</th></tr></thead><tbody>
-      ${zeilen.map(z => { const i = platz(z.id), d = z.tp - z.tm; return `<tr class="klick${z.id === fokus ? ' f' : ''}" data-team="${z.id}"><td class="t2">${i}</td><td class="l tw"><span class="team">${logo(z.id)}<span>${esc(kurz(z.id))}</span></span></td><td>${z.sp}</td><td class="opt">${z.s}</td><td class="opt">${z.u}</td><td class="opt">${z.n}</td><td class="opt tore">${stand(z.tp, z.tm)}</td><td>${d > 0 ? '+' : d < 0 ? MINUS : ''}${Math.abs(d)}</td><td class="pk">${z.pkt}</td><td class="opt l form" style="padding-left:12px"><span style="display:inline-flex;gap:3px">${spieleVon(z.id).slice(-5).reverse().map(g => formSun(g, z.id)).join('')}</span></td></tr>`; }).join('')}
+      ${zeilen.map(z => { const i = platz(z.id), d = z.tp - z.tm; return `<tr class="klick${z.id === fokus ? ' f' : ''}" data-team="${z.id}"><td class="t2">${i}</td><td class="l tw"><span class="team">${logo(z.id)}<span>${esc(kurz(z.id))}</span></span></td><td>${z.sp}</td><td class="opt">${z.s}</td><td class="opt">${z.u}</td><td class="opt">${z.n}</td><td class="opt tore">${stand(z.tp, z.tm)}</td><td>${d > 0 ? '+' : d < 0 ? MINUS : ''}${Math.abs(d)}</td><td class="pk">${z.pkt}</td><td class="opt l form" style="padding-left:12px"><span style="display:inline-flex;gap:3px">${formVon(z.id).slice(-5).reverse().map(g => formSun(g, z.id)).join('')}</span></td></tr>`; }).join('')}
     </tbody></table></div>`;
   }
 
@@ -622,16 +634,16 @@
       ${kachel('Tordifferenz', `${diff > 0 ? '+' : diff < 0 ? MINUS : ''}${Math.abs(diff)}`, `${stand(z.tp, z.tm)} Tore`)}
       ${kachel('Platz 1 am Saisonende', `${Math.round(sim[0] * 100)}<span class="pz">%</span>`, `unter die ersten 3: ${pct(sim[0] + sim[1] + sim[2])}`)}
     </div>`;
-    const form = spieleVon(fokus).slice(-5).reverse();
+    const form = formVon(fokus).slice(-5).reverse();
     const letztes = form[0];
     let moment = '';
     if (letztes) {
       const e = ergebnisAus(letztes, fokus), geg = kurz(letztes.heim === fokus ? letztes.gast : letztes.heim), wo = letztes.heim === fokus ? 'gegen' : 'bei';
-      const st = letztes.heim === fokus ? stand(letztes.toreHeim, letztes.toreGast) : stand(letztes.toreGast, letztes.toreHeim);
-      moment = e === 'S' ? `Sieg ${wo} ${esc(geg)}, ${st}!` : e === 'U' ? `Remis ${wo} ${esc(geg)}, ${st}` : `${st} ${wo} ${esc(geg)}`;
+      const st = standSicht(letztes, fokus);
+      moment = letztes.urteil ? `${e === 'S' ? 'Sieg' : e === 'N' ? 'Niederlage' : 'Remis'} am grünen Tisch ${wo} ${esc(geg)}` : e === 'S' ? `Sieg ${wo} ${esc(geg)}, ${st}!` : e === 'U' ? `Remis ${wo} ${esc(geg)}, ${st}` : `${st} ${wo} ${esc(geg)}`;
     }
     const formHtml = form.length ? `${letztes ? `<p style="margin:0 0 12px">Zuletzt: <b>${moment}</b> <span class="t2">${tagLang(letztes.datum)}</span></p>` : ''}
-      <div class="formreihe">${form.map((g, i) => { const geg = g.heim === fokus ? g.gast : g.heim; return `<button data-spiel="${g.id}">${i === 0 ? '<span class="micro" style="font-size:11px">zuletzt</span>' : '<span class="micro" style="font-size:11px;visibility:hidden">.</span>'}${formSun(g, fokus, true)}<span>${esc(kurz(geg).split(' ')[0])}</span><span class="t3">${g.heim === fokus ? stand(g.toreHeim, g.toreGast) : stand(g.toreGast, g.toreHeim)}</span></button>`; }).join('')}</div>
+      <div class="formreihe">${form.map((g, i) => { const geg = g.heim === fokus ? g.gast : g.heim; return `<button data-spiel="${g.id}">${i === 0 ? '<span class="micro" style="font-size:11px">zuletzt</span>' : '<span class="micro" style="font-size:11px;visibility:hidden">.</span>'}${formSun(g, fokus, true)}<span>${esc(kurz(geg).split(' ')[0])}</span><span class="t3">${standSicht(g, fokus)}</span></button>`; }).join('')}</div>
       <div class="legende-sun"><span>${'<span class="sun S" style="width:16px;height:16px;font-size:10px">S</span>'} Sieg</span><span><span class="sun U" style="width:16px;height:16px;font-size:10px">U</span> Remis</span><span><span class="sun N" style="width:16px;height:16px;font-size:10px">N</span> Niederlage</span></div>` : '<p class="meta">Noch keine Spiele.</p>';
     const ins = auffaelligkeiten(fokus);
     const pIdx = tabelle.findIndex(x => x.id === fokus), start = Math.max(0, Math.min(pIdx - 2, tabelle.length - 5)), mini = tabelle.slice(start, start + 5);
@@ -716,8 +728,8 @@
       if (best && best.d > 0.4) z.push(['Stärkste Phase', `Minute ${best.i * 10} bis ${best.i * 10 + 20} (im Schnitt ${vz1(best.d)} Tore) – hier dagegenhalten`]);
       if (worst && worst.d < -0.4) z.push(['Schwächste Phase', `Minute ${worst.i * 10} bis ${worst.i * 10 + 20} (im Schnitt ${vz1(worst.d)} Tore) – hier zuschlagen`]);
     }
-    const form = spieleVon(geg).slice(-3).reverse();
-    if (form.length) z.push(['Form', form.map(x => { const e = ergebnisAus(x, geg), w = x.heim === geg ? x.toreHeim : x.toreGast, s2 = x.heim === geg ? x.toreGast : x.toreHeim; return `${e === 'S' ? 'Sieg' : e === 'U' ? 'Remis' : 'Niederlage'} ${w}:${s2} ${x.heim === geg ? 'gegen' : 'bei'} ${kurz(x.heim === geg ? x.gast : x.heim)}`; }).join(' · ')]);
+    const form = formVon(geg).slice(-3).reverse();
+    if (form.length) z.push(['Form', form.map(x => { const e = ergebnisAus(x, geg); return `${e === 'S' ? 'Sieg' : e === 'U' ? 'Remis' : 'Niederlage'} ${x.urteil ? 'am grünen Tisch' : standSicht(x, geg)} ${x.heim === geg ? 'gegen' : 'bei'} ${kurz(x.heim === geg ? x.gast : x.heim)}`; }).join(' · ')]);
     return z.map(([k2, v2]) => [`${kurz(geg)}: ${k2}`, v2]);
   }
 
