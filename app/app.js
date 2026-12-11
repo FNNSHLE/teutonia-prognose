@@ -775,6 +775,7 @@
   // Ein einziges Audio-Objekt außerhalb des DOM, damit die Musik beim Wechsel der Bereiche weiterläuft.
   // Alle Team-Songs, neuester zuerst. Der erste läuft im Player auf der Startseite, alle stehen unter Social & Assets.
   const SONGS = [
+    { src: 'assets/teutonia-weihnachten.mp3', cover: 'assets/teutonia-weihnachten-cover.jpg', titel: 'Teutonia, Teutonia', zusatz: 'Weihnachtsheimspiel gegen St. Pauli', datei: 'teutonia-teutonia-weihnachten.mp3', dauer: 195 },
     { src: 'assets/teutonia-alstertal.mp3', cover: 'assets/teutonia-alstertal-cover.jpg', titel: 'Teutonia, Teutonia', zusatz: 'Wetten, dass wir? Primetime gegen Alstertal', datei: 'teutonia-teutonia-wetten-dass-wir.mp3', dauer: 190 },
     { src: 'assets/teutonia-ellerbek.mp3', cover: 'assets/teutonia-ellerbek-cover.jpg', titel: 'Teutonia, wir laufen euch davon', zusatz: 'Harzverbot in Ellerbek', datei: 'teutonia-wir-laufen-euch-davon-ellerbek.mp3', dauer: 187 },
     { src: 'assets/teutonia-vibe-norderstedt.mp3', cover: 'assets/teutonia-vibe-norderstedt-cover.jpg', titel: 'Teutonia, Teutonia', zusatz: 'unser Vibe für Norderstedt', datei: 'teutonia-teutonia-norderstedt.mp3', dauer: 183 },
