@@ -848,11 +848,11 @@
   const SPRUECHE = {
     siegKnapp: ['Nervenstark bis zur letzten Sekunde.', 'Knapp ist auch gewonnen.', 'Puls 180, Punkte zwei.', 'Ein Tor reicht, wenn es das richtige ist.'],
     sieg: ['Zwei Punkte, null Diskussion.', 'So sieht Teamhandball aus.', 'Gemeinsam geackert, gemeinsam gewonnen.'],
-    siegHoch: ['Ein Abend zum Einrahmen.', 'Volle Kraft, volle Punkte.', 'Das war eine Ansage.'],
+    siegHoch: ['Ein Spiel zum Einrahmen.', 'Volle Kraft, volle Punkte.', 'Das war eine Ansage.'],
     remis: ['Geteilte Punkte, volle Leidenschaft.', 'Ein Punkt Moral.', 'Unentschieden – aber nicht unverdient.'],
-    niederlageKnapp: ['Ein Tor fehlt, der Kampf nicht.', 'So nah dran – nächstes Mal gehört der Abend uns.', 'Kopf hoch, weiter geht’s.'],
+    niederlageKnapp: ['Ein Tor fehlt, der Kampf nicht.', 'So nah dran – nächstes Mal gehört das Spiel uns.', 'Kopf hoch, weiter geht’s.'],
     niederlage: ['Abhaken, trainieren, zurückschlagen.', 'Nicht unser Tag – aber unser Team.', 'Aus Niederlagen lernt man. Wir lernen schnell.'],
-    heim: ['Heimspiel! Kommt vorbei und macht Lärm.', 'Unsere Halle, unser Abend.', 'Thedestraße wird laut – seid dabei!'],
+    heim: ['Heimspiel! Kommt vorbei und macht Lärm.', 'Unsere Halle, unser Spiel.', 'Thedestraße wird laut – seid dabei!'],
     auswaerts: ['Auswärts – wir holen uns die Punkte.', 'Fremde Halle, gleiche Leidenschaft.', 'Kommt mit, wir brauchen jede Stimme!'],
   };
   function spruchFuer(g) {
