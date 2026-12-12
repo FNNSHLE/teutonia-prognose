@@ -38,14 +38,19 @@
   const teams = {};
   const spiele = roh.map(m => {
     [m.local, m.visitor].forEach(t => { if (t && !teams[t.id]) teams[t.id] = { id: t.id, roh: t.name, logo: t.club && t.club.logo }; });
-    const r = m.result || {};
+    // Von Hand eingetragener Endstand (daten/ergebnisse.js), solange handball.net das Spiel noch nicht abgeschlossen hat
+    const hand = !m.status.is_finished && (window.HB_ERGEBNISSE || {})[m.id];
+    const r = hand ? { local: hand.heim, visitor: hand.gast } : m.result || {};
+    const fertig = m.status.is_finished || !!hand;
     const hat = typeof r.local === 'number' && typeof r.visitor === 'number';
     const inst = m.field && m.field.installation;
     return {
       id: m.id, runde: m.round, datum: new Date(m.date), terminOffen: /T00:00:00/.test(m.date),
       heim: m.local.id, gast: m.visitor.id,
       toreHeim: hat ? r.local : null, toreGast: hat ? r.visitor : null,
-      gewertet: m.status.is_finished && hat, urteil: m.status.is_finished && !hat, offen: !m.status.is_finished,
+      gewertet: fertig && hat, urteil: fertig && !hat, offen: !fertig,
+      hand: !!hand,
+      hzHand: hand && typeof hand.hzHeim === 'number' ? { heim: hand.hzHeim, gast: hand.hzGast } : null,
       halle: inst ? String(inst.name || '').replace(/^\d+\s*[-–]\s*/, '') : (m.field && m.field.name) || '',
       adresse: inst && inst.address ? inst.address : '',
       lat: inst && inst.latitude, lon: inst && inst.longitude,
@@ -114,7 +119,8 @@
   // nach; dann rechnet die App selbst und übernimmt aus der offiziellen nur die Punkte aus Urteilen.
   const offAlle = Object.keys(offiziell).length === teamIds.length;
   const urteileAuto = urteile.filter(g => !URTEIL_HAND[g.id]);
-  const offAktuell = offAlle && Object.values(offiziell).reduce((a, z) => a + z.played, 0) >= 2 * (gewertet.length + urteileAuto.length);
+  const gewertetOff = gewertet.filter(g => !g.hand);
+  const offAktuell = offAlle && Object.values(offiziell).reduce((a, z) => a + z.played, 0) >= 2 * (gewertetOff.length + urteileAuto.length);
   const bonus = {};
   let tabelle;
   if (offAktuell) {
@@ -122,12 +128,17 @@
     tabelle.forEach(z => { const e = eigeneTab.find(x => x.id === z.id); bonus[z.id] = Math.max(0, z.pkt - e.pkt); });
     // Von Hand eingetragene Wertungen dazurechnen, solange die offizielle Tabelle das Spiel noch nicht zählt
     tabelle.forEach(z => {
-      const bekannt = gewertet.concat(urteileAuto).filter(g => g.heim === z.id || g.gast === z.id).length;
+      const bekannt = gewertetOff.concat(urteileAuto).filter(g => g.heim === z.id || g.gast === z.id).length;
       if (z.sp > bekannt) return;
       urteile.filter(g => URTEIL_HAND[g.id] && (g.heim === z.id || g.gast === z.id)).forEach(g => {
         const p = g.heim === z.id ? URTEIL_HAND[g.id].heim : URTEIL_HAND[g.id].gast, q = g.heim === z.id ? URTEIL_HAND[g.id].gast : URTEIL_HAND[g.id].heim;
         z.pkt += p; z.sp += 1; if (p > q) z.s += 1; else if (p < q) z.n += 1; else z.u += 1;
         bonus[z.id] = (bonus[z.id] || 0) + p;
+      });
+      // Von Hand eingetragene Endstände (daten/ergebnisse.js) ebenso
+      gewertet.filter(g => g.hand && (g.heim === z.id || g.gast === z.id)).forEach(g => {
+        const a = g.heim === z.id ? g.toreHeim : g.toreGast, b = g.heim === z.id ? g.toreGast : g.toreHeim;
+        z.sp += 1; z.tp += a; z.tm += b; if (a > b) { z.s += 1; z.pkt += 2; } else if (a < b) z.n += 1; else { z.u += 1; z.pkt += 1; }
       });
     });
     tabelle.sort((a, b) => b.pkt - a.pkt || (b.tp - b.tm) - (a.tp - a.tm) || b.tp - a.tp);
@@ -867,7 +878,7 @@
     const team = id => ({ name: lang(id), logo: logoLokal(id), mono: teams[id] ? teams[id].mono : '?' });
     return {
       heim: team(g.heim), gast: team(g.gast), toreHeim: g.toreHeim, toreGast: g.toreGast,
-      halbzeit: v ? `${v.halbzeit.heim}:${v.halbzeit.gast}` : '', runde: g.runde, saison, liga: ligaName,
+      halbzeit: v ? `${v.halbzeit.heim}:${v.halbzeit.gast}` : g.hzHand ? `${g.hzHand.heim}:${g.hzHand.gast}` : '', runde: g.runde, saison, liga: ligaName,
       datumLang: `${tagLang(g.datum)} ${j}`, ort: `${VEREIN} · ${HEIMHALLE}`,
       mannschaft: '1. Damen', eigenLogo: logoLokal(UNSER), eigenSeite: eigen,
       etikett: !eigen ? '' : eig > 0 ? 'SIEG' : eig === 0 ? 'REMIS' : 'NIEDERLAGE', etikettFarbe: eig > 0 ? '#E2231A' : '#6E6E73',
@@ -900,7 +911,7 @@
     const zeilen = [];
     const kopf = diff > 0 ? (heim ? '💪 Heimsieg!' : `💪 Auswärtssieg bei ${geg}!`) : diff === 0 ? `🤝 Unentschieden ${heim ? 'gegen' : 'bei'} ${geg}` : `${heim ? 'Niederlage gegen' : 'Niederlage bei'} ${geg}`;
     zeilen.push(kopf);
-    zeilen.push(`🤾‍♀️ ${lang(g.heim)} – ${lang(g.gast)} ${g.toreHeim}:${g.toreGast}${v ? ` (${v.halbzeit.heim}:${v.halbzeit.gast})` : ''}`);
+    zeilen.push(`🤾‍♀️ ${lang(g.heim)} – ${lang(g.gast)} ${g.toreHeim}:${g.toreGast}${v ? ` (${v.halbzeit.heim}:${v.halbzeit.gast})` : g.hzHand ? ` (${g.hzHand.heim}:${g.hzHand.gast})` : ''}`);
     zeilen.push('');
     if (v && v.tore.length > 4) {
       // Verlauf aus unserer Sicht
