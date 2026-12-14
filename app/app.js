@@ -1191,7 +1191,16 @@
   // ================= Training (app/training.js) =================
   // Planer ohne KI aus der Übungsbibliothek, dazu der Trainingsplaner mit Claude (Artifact) für individuelle Pläne.
   const KI_PLANER = 'https://claude.ai/artifact/GyyQ1Fx7wsNq3zuZHVUKLX';
-  const trainingStand = () => Object.assign({ ziele: ['rueckzug', 'spass'], dabei: null, herren: 0, start: '19:00', dauer: 90, material: ['Bälle', 'Leibchen', 'Hütchen', 'Matten'] }, merk.get('training', {}));
+  const trainingStand = () => Object.assign({ ziele: ['rueckzug', 'spass'], dabei: null, herren: 0, start: '19:00', dauer: 90, material: ['Bälle', 'Leibchen', 'Hütchen', 'Matten'], frei: '' }, merk.get('training', {}));
+  // Anfrage für den Claude-Planer: lesbarer Text plus eine Code-Zeile, die der Planer beim Einfügen ausliest
+  const KATTA_WA = '';
+  function trainingAnfrage(st, kader, dabei) {
+    const zn = (window.TRAINING_GOALS || []).filter(([id]) => st.ziele.includes(id)).map(([, n]) => n);
+    const leute = kader.filter(k => dabei.includes(k.id)).map(k => k.name);
+    const daten = { z: zn, d: leute, h: Number(st.herren) || 0, s: st.start, m: Number(st.dauer), mat: st.material, f: st.frei || '' };
+    const code = btoa(unescape(encodeURIComponent(JSON.stringify(daten))));
+    return `🤾 Trainingsplan-Anfrage\nZiele: ${zn.join(', ') || 'frei'}\nDabei: ${leute.map(n => n.split(' ')[0]).join(', ')}${daten.h ? ` + ${daten.h} Herren` : ''}\nStart ${daten.s} Uhr, ${daten.m} Minuten\n${daten.f ? `Wichtig: ${daten.f}\n` : ''}\nANWURF:${code}`;
+  }
   function trainingKader() {
     const t = B.teams[UNSER]; if (!t) return [];
     return t.liste.filter(s => !istRaus(s)).map(s => ({ id: s.id, name: s.name, pos: (PROFIL[s.id] && PROFIL[s.id].position) || [], tw: !!s.torwart }))
@@ -1217,9 +1226,10 @@
         <div class="tr-zeile"><label class="tr-num">Start <input type="time" value="${esc(st.start)}" data-tr-feld="start"></label>
           <label class="tr-num">Minuten <select data-tr-feld="dauer">${[60, 75, 90, 105, 120].map(m => `<option${m === Number(st.dauer) ? ' selected' : ''}>${m}</option>`).join('')}</select></label></div>
         <div><span class="micro">Material</span><div class="tr-chips">${mat}</div></div>
+        <label><span class="micro">Was ist euch noch wichtig?</span><textarea class="tr-frei" data-tr-feld="frei" rows="3" placeholder="z. B. Ellerbek war im Gegenstoß viel schneller">${esc(st.frei || '')}</textarea></label>
       </div>`;
     return `${seitenkopf('Training', 'Ziel wählen, Zusagen abhaken, Plan bekommen')}
-      <div class="tr-ki"><div><b>Individueller Plan mit Claude</b><p class="t2" style="margin:2px 0 0">Ziele und Zusagen eingeben, Claude schreibt den ganzen Plan mit Übungen und Ansagen. Dafür braucht es einen Claude-Zugang.</p></div><a class="btn prim" href="${KI_PLANER}" target="_blank" rel="noopener">Trainingsplaner öffnen</a></div>
+      <div class="tr-ki"><div><b>Individueller Plan mit Claude</b><p class="t2" style="margin:2px 0 0">Unten Ziele, Zusagen und Wünsche eingeben und als Anfrage per WhatsApp an Katta schicken. Sie fügt sie in den Claude-Trainingsplaner ein und schickt euch den fertigen Plan. Ein eigener Claude-Zugang ist nicht nötig.</p></div><div class="aktionen"><a class="btn prim" href="https://wa.me/${KATTA_WA}?text=${encodeURIComponent(trainingAnfrage(st, kader, dabei))}" target="_blank" rel="noopener">${ico('teilen', 1)} Anfrage an Katta</a><a class="btn" href="${KI_PLANER}" target="_blank" rel="noopener">Planer öffnen (mit Claude)</a></div></div>
       ${modul('Eingabe', eingabe, { eyebrow: 'Schneller Plan aus der Übungsbibliothek' })}
       ${modul('Vorschlag', `${bloecke}<div class="aktionen" style="margin-top:12px"><a class="btn" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">${ico('teilen', 1)} Per WhatsApp teilen</a></div>`,
         { eyebrow: `${st.start} bis ${uhr} Uhr · ${n} Personen`, fuss: 'Aufbau wie bei euch üblich: 10 Minuten laufen, Spiel bis halb, dann Übungen. Kraft nur mit eigenem Körpergewicht. Herren spielen gemischt mit, nicht gegen euch.' })}`;
