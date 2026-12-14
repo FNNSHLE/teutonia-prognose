@@ -120,7 +120,9 @@
   const offAlle = Object.keys(offiziell).length === teamIds.length;
   const urteileAuto = urteile.filter(g => !URTEIL_HAND[g.id]);
   const gewertetOff = gewertet.filter(g => !g.hand);
-  const offAktuell = offAlle && Object.values(offiziell).reduce((a, z) => a + z.played, 0) >= 2 * (gewertetOff.length + urteileAuto.length);
+  // Pro Team: enthält die offizielle Tabelle mindestens alle Spiele mit Ergebnis? Urteile ohne Wertung (z. B. Absage,
+  // bei handball.net „beendet durch Sanktion“, aber noch keine Punkte) zählen erst, wenn die offizielle Tabelle sie führt.
+  const offAktuell = offAlle && teamIds.every(id => offiziell[id].played >= gewertetOff.filter(g => g.heim === id || g.gast === id).length);
   const bonus = {};
   let tabelle;
   if (offAktuell) {
