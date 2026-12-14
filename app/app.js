@@ -177,7 +177,9 @@
     if (!fertig.length || !teams[UNSER]) return null;
     const tag = d => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
     const jungst = Math.max(...fertig.map(g => tag(g.datum)));
-    const neu = fertig.filter(g => tag(g.datum) >= jungst - 6 * 864e5).sort((a, b) => a.datum - b.datum);
+    // Nur die letzte Spielwoche: Montag bis Sonntag der Woche mit dem jüngsten Ergebnis
+    const montag = jungst - ((new Date(jungst).getUTCDay() + 6) % 7) * 864e5;
+    const neu = fertig.filter(g => tag(g.datum) >= montag).sort((a, b) => a.datum - b.datum || (a.heim === UNSER || a.gast === UNSER ? -1 : 0));
     const gewV = gewertet.filter(g => !neu.includes(g)), urtV = urteile.filter(g => !neu.includes(g));
     if (!gewV.length) return null;
     const tabV = tabelleAus(gewV, teamIds).map(z => {
@@ -193,7 +195,7 @@
       .map(x => Object.assign(x, { d: x.jetzt - x.vorher }));
     const vorbei = teamIds.filter(id => id !== UNSER && platzV(id) > platzV(UNSER) && platz(id) < platz(UNSER));
     const zurueck = teamIds.filter(id => id !== UNSER && platzV(id) < platzV(UNSER) && platz(id) > platz(UNSER));
-    return { neu, von: new Date(tag(neu[0].datum)), bis: new Date(jungst), platzVorher: platzV(UNSER), platzJetzt: platz(UNSER), vorbei, zurueck, chancen, chanceVon: g => chancen.find(x => x.g === g) };
+    return { neu, von: new Date(montag), bis: new Date(montag + 6 * 864e5), platzVorher: platzV(UNSER), platzJetzt: platz(UNSER), vorbei, zurueck, chancen, chanceVon: g => chancen.find(x => x.g === g) };
   })();
   function ergebnisSatz(g) {
     if (g.urteil) return URTEIL_HAND[g.id] ? `${kurz(g.heim)} gegen ${kurz(g.gast)}: ${URTEIL_HAND[g.id].notiz}` : `${kurz(g.heim)} gegen ${kurz(g.gast)} am grünen Tisch gewertet`;
@@ -633,6 +635,23 @@
     return liste;
   }
 
+  // Großer Störer auf Start, solange für das eigene Team kein Spiel terminiert ist (z. B. Hinrunde vorbei,
+  // Rückrundentermine fehlen noch). Verschwindet von selbst, sobald ein Termin bei handball.net steht.
+  function winterpause(z, pl) {
+    if (fokus !== UNSER) return '';
+    const meine = offen.filter(g => g.heim === UNSER || g.gast === UNSER);
+    if (!meine.length || meine.some(g => !g.terminOffen)) return '';
+    const g = meine[0], geg = g.heim === UNSER ? g.gast : g.heim;
+    const bilanz = [z.s ? `${z.s} Sieg${z.s === 1 ? '' : 'e'}` : '', z.u ? `${z.u} Remis` : '', z.n ? `${z.n} Niederlage${z.n === 1 ? '' : 'n'}` : ''].filter(Boolean).join(', ');
+    return `<section class="stoerer">
+      <span class="stoerer-label">Winterpause</span>
+      <h2>Hinrunde geschafft!</h2>
+      <p class="stoerer-sub">Wir warten auf die Termine für die Rückrunde.</p>
+      <div class="stoerer-zahlen"><div><b>${pl}.</b><span>Platz</span></div><div><b>${z.pkt}</b><span>Punkte</span></div><div><b>${z.s || 0}</b><span>Siege</span></div></div>
+      <p class="stoerer-fuss">${bilanz ? `${esc(bilanz)} · ` : ''}Zum Rückrundenauftakt ${g.heim === UNSER ? 'gegen' : 'bei'} <b style="white-space:nowrap">${logo(geg, 18)} ${esc(kurz(geg))}</b>, Termin folgt</p>
+    </section>`;
+  }
+
   function seiteHeute() {
     const z = tabelle.find(x => x.id === fokus) || { pkt: 0, tp: 0, tm: 0, sp: 0 };
     const r = rang.indexOf(fokus) + 1, pl = platz(fokus), diff = z.tp - z.tm;
@@ -666,7 +685,7 @@
     const bald = offen.filter(g => !g.terminOffen).slice(0, 5);
     // Am Spieltag oder während einer laufenden Erfassung steht die Erfassen-Karte ganz oben
     const erfassungOben = !!erfassungLaeuft() || tageBisSpiel(naechstes(fokus)) === 0;
-    return `${seitenkopf(esc(kurz(fokus)), `Platz ${pl} · ${z.pkt} Punkte · ${esc(ligaName)}`)}${alt}${intro}
+    return `${seitenkopf(esc(kurz(fokus)), `Platz ${pl} · ${z.pkt} Punkte · ${esc(ligaName)}`)}${alt}${winterpause(z, pl)}${intro}
       ${erfassungOben ? erfassungKarte(naechstes(fokus)) : ''}<div class="hero-raster">${tafel(fokus)}${kach}</div>
       ${erfassungOben ? '' : erfassungKarte(naechstes(fokus))}
       ${aenderungKarte()}
@@ -844,13 +863,23 @@
   function aenderungKarte() {
     const a = AEND; if (!a || fokus !== UNSER) return '';
     const relevant = a.chancen.filter(x => Math.abs(x.d) >= 1);
-    const zeitraum = a.von.getTime() === a.bis.getTime() ? tagLang(a.bis) : `${tagKurz(a.von)} bis ${tagKurz(a.bis)}`;
+    const woche = `${tagKurz(a.von).replace(/^\D+/, '').trim()} bis ${tagKurz(a.bis).replace(/^\D+/, '').trim()}`;
+    const eigen = g => g.heim === UNSER || g.gast === UNSER;
+    const team = (id, tore, sieg) => `<span class="ae-team${sieg ? ' sieg' : ''}${id === UNSER ? ' wir' : ''}">${logo(id, 20)}<span>${esc(kurz(id))}</span></span><span class="ae-tor${sieg ? ' sieg' : ''}">${tore}</span>`;
+    const spiel = g => {
+      if (g.urteil) return `<button class="ae-spiel${eigen(g) ? ' eigen' : ''}" data-spiel="${g.id}"><span class="ae-tag">${esc(tagKurz(g.datum))}</span><span class="ae-paar">${team(g.heim, '', false)}${team(g.gast, '', false)}</span><span class="ae-urteil">am grünen Tisch</span></button>`;
+      const sh = g.toreHeim > g.toreGast, sg = g.toreGast > g.toreHeim;
+      return `<button class="ae-spiel${eigen(g) ? ' eigen' : ''}" data-spiel="${g.id}"><span class="ae-tag">${esc(tagKurz(g.datum))}</span><span class="ae-paar">${team(g.heim, g.toreHeim, sh)}${team(g.gast, g.toreGast, sg)}</span></button>`;
+    };
+    const bild = a.neu.filter(g => g.gewertet && eigen(g)).map(g => `<button class="btn prim wa-knopf ae-bild" data-spiel="${g.id}">${ico('teilen', 1)} Ergebnis-Bild teilen</button>`).join('');
+    const dPl = a.platzVorher - a.platzJetzt;
+    const platzBox = `<div class="ae-platz"><span class="ae-pz">${a.platzJetzt}.</span>${dPl ? `<span class="delta ${dPl > 0 ? 'plus' : 'minus'}">${dPl > 0 ? '▲' : '▼'} ${Math.abs(dPl)}</span>` : '<span class="delta">±0</span>'}<p>${esc(platzSatz(a))}</p></div>`;
+    const ch = (relevant.length ? relevant : a.chancen.slice(0, 1)).map(x => `<div class="ae-chance">${logo(x.geg, 20)}<span>${x.g.heim === UNSER ? 'gegen' : 'bei'} ${esc(kurz(x.geg))}</span><span class="ae-proz"><span class="t3">${x.vorher}</span> → <b>${x.jetzt} %</b></span>${Math.abs(x.d) >= 1 ? `<span class="delta ${x.d > 0 ? 'plus' : 'minus'}">${x.d > 0 ? '+' : MINUS}${Math.abs(x.d)}</span>` : '<span class="delta">±0</span>'}</div>`).join('');
     return modul(`${aendIco()}Was sich geändert hat`, `<div class="aend">
-        <div class="aend-block"><span class="micro">Neue Ergebnisse</span><ul>${a.neu.map(g => `<li><button class="aend-spiel" data-spiel="${g.id}">${esc(ergebnisSatz(g))}</button></li>`).join('')}</ul></div>
-        ${a.neu.filter(g => g.gewertet && (g.heim === UNSER || g.gast === UNSER)).map(g => `<div class="aend-block"><span class="micro">Euer Ergebnis-Bild</span><button class="btn prim wa-knopf" data-spiel="${g.id}">${ico('teilen', 1)} Bild ansehen und teilen</button></div>`).join('')}
-        <div class="aend-block"><span class="micro">Tabelle</span><p>${esc(platzSatz(a))}</p></div>
-        ${a.chancen.length ? `<div class="aend-block"><span class="micro">Eure Siegchancen</span><ul>${(relevant.length ? relevant : a.chancen.slice(0, 1)).map(x => `<li>${chanceSatz(x)}</li>`).join('')}</ul>${relevant.length ? '' : '<p class="cap" style="margin:4px 0 0">Die neuen Ergebnisse ändern an euren Chancen kaum etwas.</p>'}</div>` : ''}
-      </div>`, { eyebrow: `Aktualisiert am ${aendSeit()} · Spiele vom ${zeitraum}`, klasse: 'aend-modul', fuss: 'Verglichen mit dem Stand vor diesen Ergebnissen. Die Teamstärken werden aus allen Ergebnissen neu geschätzt, deshalb verschieben auch fremde Spiele eure Chancen.' });
+        <div class="aend-block"><span class="micro">Ergebnisse der Spielwoche</span><div class="ae-liste">${a.neu.map(spiel).join('')}</div>${bild}</div>
+        <div class="aend-block"><span class="micro">Tabelle</span>${platzBox}</div>
+        ${a.chancen.length ? `<div class="aend-block"><span class="micro">Eure Siegchancen</span><div class="ae-liste">${ch}</div>${relevant.length ? '' : '<p class="cap" style="margin:4px 0 0">Die neuen Ergebnisse ändern an euren Chancen kaum etwas.</p>'}</div>` : ''}
+      </div>`, { eyebrow: `Spielwoche ${woche}`, klasse: 'aend-modul', fuss: `Verglichen mit dem Stand vor dieser Spielwoche. Auch fremde Spiele verschieben eure Chancen, weil die Teamstärken neu geschätzt werden. Aktualisiert am ${aendSeit()}.` });
   }
 
   // ================= Ergebnis-Bild (app/ergebnisbild.js) =================

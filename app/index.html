@@ -437,7 +437,7 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .aend-hinweis .ausruf { margin-right: 0; }
 
 .aend { display: grid; gap: 16px; }
-@media (min-width: 900px) { .aend { grid-template-columns: 1.2fr 1fr 1fr; } }
+@media (min-width: 900px) { .aend { grid-template-columns: 1.1fr 0.8fr 1.3fr; } }
 .aend-block .micro { display: block; margin-bottom: 6px; }
 .aend-block ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
 .aend-block li { line-height: 20px; }
@@ -445,6 +445,40 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .aend-spiel { border: 0; background: none; padding: 0; color: inherit; text-align: left; font: inherit; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
 .aend-block .delta { font-size: 12px; font-weight: 600; margin-left: 4px; }
 .aend-block .delta.plus { color: var(--sieg-text); } .aend-block .delta.minus { color: var(--niederlage-text); }
+.ae-liste { display: grid; gap: 6px; }
+@font-face { font-family: 'AnwurfAnton'; src: url('assets/fonts/anton.woff') format('woff'); font-display: swap; }
+.stoerer { position: relative; overflow: hidden; margin-bottom: var(--gap); padding: 24px 22px 20px; border-radius: var(--r-l); background: #0B0B0C; color: #fff; border: 1px solid #2A2A2F; box-shadow: inset 0 -5px 0 #E10600; }
+.stoerer::after { content: ""; position: absolute; right: -40px; top: -40px; width: 180px; height: 180px; border-radius: 50%; border: 18px solid #E10600; opacity: .85; }
+.stoerer > * { position: relative; z-index: 1; }
+.stoerer-label { display: inline-block; padding: 4px 10px; border-radius: var(--r-full); background: #FFD400; color: #0B0B0C; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; transform: rotate(-2deg); }
+.stoerer h2 { margin: 12px 0 4px; font-family: 'AnwurfAnton', var(--font-display); font-size: clamp(40px, 11vw, 72px); line-height: 1; font-weight: 400; text-transform: uppercase; letter-spacing: .01em; }
+.stoerer-sub { margin: 0 0 18px; font-size: 18px; line-height: 24px; color: #E8E8EA; }
+.stoerer-zahlen { display: flex; gap: 28px; margin-bottom: 14px; }
+.stoerer-zahlen b { display: block; font-family: 'AnwurfAnton', var(--font-display); font-size: 36px; line-height: 1; font-weight: 400; color: #E10600; }
+.stoerer-zahlen span { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #B5B5BA; }
+.stoerer-fuss { margin: 0; font-size: 14px; line-height: 22px; color: #CFCFD4; }
+.stoerer-fuss img, .stoerer-fuss .logo { vertical-align: -4px; margin: 0 2px; }
+.stoerer-fuss b { color: #fff; }
+.ae-spiel { display: grid; grid-template-columns: 52px minmax(0,1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 8px 10px; border: 1px solid var(--line-1); border-radius: var(--r-s); background: var(--bg-1); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ae-spiel.eigen { border-color: var(--accent); background: var(--accent-tint); }
+.ae-tag { font-size: 12px; color: var(--text-2); line-height: 16px; }
+.ae-paar { display: grid; grid-template-columns: minmax(0,1fr) auto; row-gap: 4px; column-gap: 10px; align-items: center; }
+.ae-team { display: flex; gap: 8px; align-items: center; min-width: 0; color: var(--text-2); }
+.ae-team span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ae-team.sieg, .ae-team.wir { color: var(--text-1); } .ae-team.sieg { font-weight: 600; }
+.ae-tor { font-variant-numeric: tabular-nums; text-align: right; color: var(--text-2); min-width: 2ch; }
+.ae-tor.sieg { color: var(--text-1); font-weight: 700; }
+.ae-urteil { font-size: 12px; color: var(--text-2); }
+.ae-bild { margin-top: 8px; width: 100%; }
+.ae-platz { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; }
+.ae-platz .ae-pz { font-family: var(--font-display); font-size: 40px; line-height: 44px; font-weight: 700; }
+.ae-platz .delta { justify-self: start; margin-left: 0; padding: 2px 8px; border-radius: var(--r-full); background: var(--bg-2); }
+.ae-platz .delta.plus { background: var(--sieg-tint); } .ae-platz .delta.minus { background: var(--niederlage-tint); }
+.ae-platz p { grid-column: 1 / -1; }
+.ae-chance { display: grid; grid-template-columns: 20px minmax(0,1fr) auto 40px; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line-1); }
+.ae-chance:last-child { border-bottom: 0; }
+.ae-chance .delta { text-align: right; margin-left: 0; }
+.ae-proz { font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* Ergebnis-Bild */
 .ebild { margin-bottom: 20px; }
 .ebild-format { margin-bottom: 8px; }
@@ -716,7 +750,7 @@ details.ebild-karte > summary { cursor: default; }
 <script src="goalkeepers.js?v=23"></script>
 <script src="tracker.js?v=23"></script>
 <script src="ergebnisbild.js?v=20"></script>
-<script src="app.js?v=83"></script>
+<script src="app.js?v=85"></script>
 
 </body>
 </html>

@@ -170,7 +170,7 @@ Deliberately no player names. Shown under each result image („Spielbericht fü
 
 `AEND` in `app.js` compares the state without the newest results (all finished matches within 7 days of the latest
 one) with the current state: table position (who passed whom) and the own team's win chances for the next four
-matches (model refitted without those games). Shown as the card "Was sich geändert hat" on Start, as a hint above
+matches (model refitted without those games). "Newest results" means the last match week (Monday to Sunday of the latest result). While every open own match has no date yet, Start shows the dark „Winterpause / Hinrunde geschafft!“ banner (`winterpause()`); it disappears by itself once a date is set. Shown as the card "Was sich geändert hat" on Start, as a hint above
 the table and in the Matchplan when the next match's chance moved by at least one point. Own team only.
 `daten/aenderung.js` (`window.HB_AENDERUNG = {sig, seit}`) holds when the set of finished matches last changed:
 `abruf.sh` and `Start (Mac).command` hash the finished match ids (cksum) and rewrite the file with the current UTC
