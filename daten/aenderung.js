@@ -1,1 +1,1 @@
-window.HB_AENDERUNG = {"sig": "3907075650", "seit": "2026-12-12T20:14:37Z"};
+window.HB_AENDERUNG = {"sig": "1688665971", "seit": "2026-12-14T11:18:32Z"};
