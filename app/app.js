@@ -753,6 +753,17 @@
   // Text fürs Team zum nächsten Spiel des eigenen Teams. Automatisch in eine Gruppe schreiben erlaubt WhatsApp nicht,
   // deshalb öffnet ein Knopf WhatsApp mit dem fertigen Text (wa.me), Empfänger und Senden wählt man selbst.
   const APP_URL = 'https://fnnshle.github.io/teutonia-prognose/app/index.html';
+  // WhatsApp zeigt manche Zeichen aus dem Link (wa.me) als Kästchen oder �: schmale und geschützte Leerzeichen,
+  // das echte Minuszeichen, Emoji mit Verbindern (ZWJ) oder Variantenwähler. Für WhatsApp deshalb nur einfache Zeichen.
+  const waText = t => String(t)
+    .replace(/[    ]/g, ' ')
+    .replace(/−/g, '-')
+    .replace(/[–—]/g, '-')
+    .replace(/[„“”]/g, '"')
+    .replace(/[‍️︎]/g, '')
+    .replace(/[♀♂]/g, '')
+    .replace(/(\d) : (\d)/g, '$1:$2')
+    .replace(/ {2,}/g, ' ');
   function whatsappText() {
     const g = naechstes(UNSER); if (!g) return '';
     const heim = g.heim === UNSER, geg = heim ? g.gast : g.heim;
@@ -760,10 +771,10 @@
     const r = drei(mp.basis.s, mp.basis.u, mp.basis.n);
     const kn = n => { const t = n.split(' '); return t.length > 1 ? `${t[0]} ${t[t.length - 1][0]}.` : n; };
     const z = [];
-    z.push(`🤾‍♀️ *${kurz(UNSER)} ${heim ? 'gegen' : 'bei'} ${kurz(geg)}*`);
+    z.push(`🤾 *${kurz(UNSER)} ${heim ? 'gegen' : 'bei'} ${kurz(geg)}*`);
     z.push(`📅 ${g.terminOffen ? 'Termin noch offen' : `${tagLang(g.datum)} · ${zeit(g.datum)} Uhr`} · ${heim ? 'Heimspiel' : 'auswärts'}`);
     if (g.halle) z.push(`📍 ${normalisiere(g.halle)}${g.adresse ? `, ${adresseSchoen(g.adresse)}` : ''}`);
-    if (g.lat && g.lon) z.push(`🗺️ https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(g.lat + ',' + g.lon)}`);
+    if (g.lat && g.lon) z.push(`🧭 https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(g.lat + ',' + g.lon)}`);
     z.push(`📊 Siegchance ${r[0]} % · Remis ${r[1]} % · Niederlage ${r[2]} %`);
     const w = [];
     const au1 = mp.empfehlungen.filter(e => e.id === 'AU1'), au6 = mp.empfehlungen.find(e => e.id === 'AU6');
@@ -773,7 +784,7 @@
     gegnerWichtig(g, UNSER).forEach(([k, v]) => w.push(`${k}: ${v}`));
     if (w.length) { z.push(''); z.push('*Das Wichtigste*'); w.forEach(x => z.push(`• ${x}`)); }
     z.push(''); z.push(`👉 Matchplan: ${APP_URL}#matchplan`);
-    return z.join('\n');
+    return waText(z.join('\n'));
   }
   const whatsappLink = () => { const t = whatsappText(); return t ? `https://wa.me/?text=${encodeURIComponent(t)}` : ''; };
   function whatsappSheet() {
