@@ -115,13 +115,13 @@ function erzeugeMatchplan(ctx) {
       if (!zweite && !erste) return;
       const stark = zweite ? h2 : h1;
       empf.push({ id: 'AU7', kat: 'Aufstellung', p: Math.abs(S(s)) * stark / (h1 + h2), eff: null, titel: `${name(s)} trifft vor allem in der ${zweite ? 'zweiten' : 'ersten'} Halbzeit`,
-        text: `${stark} ihrer ${h1 + h2} Tore fielen in der ${zweite ? 'zweiten' : 'ersten'} Halbzeit.`, n: s.anz });
+        text: `${stark} ihrer ${h1 + h2} Tore fielen in der ${zweite ? 'zweiten' : 'ersten'} Halbzeit.`, n: s.anz, person: s });
     });
     // DI1 Zeitstrafen-Risiko einer wichtigen Spielerin
     stamm.filter(s => s.anz >= 2 && s.zwei / s.anz >= 0.5).forEach(s => {
       const w = S(s);
       if (w <= -5) empf.push({ id: 'DI1', kat: 'Disziplin', p: s.zwei / s.anz * -w, eff: null, titel: `Zeitstrafen bei ${name(s)}: ${s.zwei} in ${s.anz} Spielen`,
-        text: `Sie hat ${s.zwei} Zeitstrafe${s.zwei > 1 ? 'n' : ''} in ${s.anz} Spielen. Ohne sie sinkt eure Siegchance um ${Math.round(-w)} Prozentpunkte.`, n: s.anz });
+        text: `Sie hat ${s.zwei} Zeitstrafe${s.zwei > 1 ? 'n' : ''} in ${s.anz} Spielen. Ohne sie sinkt eure Siegchance um ${Math.round(-w)} Prozentpunkte.`, n: s.anz, person: s });
     });
   }
   // TW1 Torhüterin mit der besseren Paradenquote, TW2 Zone mit vielen Gegentoren (eigene Erfassung, app/goalkeepers.js)

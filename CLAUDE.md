@@ -48,6 +48,7 @@ daten/ergebnisse.js        Hand-maintained: window.HB_ERGEBNISSE = { matchId: {h
 daten/urteile.js           Hand-maintained: window.HB_URTEILE = { matchId: {heim, gast, notiz} } – points for off-court decisions until handball.net's table counts them
 daten/zusagen.js           Hand-maintained: window.HB_ZUSAGEN = { immerRaus: [playerId], <matchId>: {stand, dabei: [playerId]} } from SpielerPlus; seeds the optimiser once per stand
                            immerRaus players stay visible but greyed out and are excluded from the Matchplan (Bmp), Kabinenblatt and WhatsApp text
+                           grund: { playerId: text } optional reason shown instead of „Diese Saison nicht dabei“ (e.g. Sabbatical)
 daten/cache/<id>_l.json    Raw lineups per match (handball.net response)
 daten/cache/<id>_e.json    Raw live-ticker events per match
 daten/torwart/schema.json  JSON Schema of the goalkeeper record (tracker export)
@@ -133,7 +134,8 @@ picked from `SPRUECHE` in `app.js` by result and margin (stable per match id). N
 Crests must be same-origin, so `scripts/logos.sh` stores them in `daten/logos/<teamId>.jpg` + `daten/logos.js`.
 Fonts in `app/assets/fonts/` (Anton and Inter: OFL, Permanent Marker: Apache 2.0), subset to Latin as WOFF.
 
-Matchplan: the „Anfragen“ recommendation (AU2) is filtered out on purpose (`matchplanFuer`). „Das Wichtigste“ (page,
+Matchplan: the „Anfragen“ recommendation (AU2) is filtered out on purpose (`matchplanFuer`). It is about the coming match only: no tracker card and no „what changed“ hint there; `aufstellungsTipps()` (own team) suggests a starting seven by profile positions from the optimiser squad plus bench, keeper, top-scorer cover, half-time (AU7), suspension (DI1) and timing tips. Coaches (`TRAINERINNEN`, staff of the own team in the lineups who are not players) are listed on the player page; their photos are fetched like the players'.
+ „Das Wichtigste“ (page,
 Kabinenblatt, WhatsApp) shows the own 7m order and goalkeeper, otherwise the opponent (`gegnerWichtig`): top scorers,
 7m taker, strongest/weakest ten-minute window pair, form. No „Einplanen“ and no own weak phase on purpose.
 

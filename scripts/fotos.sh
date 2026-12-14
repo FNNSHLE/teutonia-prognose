@@ -21,7 +21,7 @@ for f in daten/cache/*_l.json; do
   gast=$(sed -n 's/.*\("visitor":{"team".*\)/\1/p' "$f")
   for block in "$heim" "$gast"; do
     printf '%s' "$block" | grep -q "^[^[]*\"team\":{\"id\":$TEAM_ID," || continue
-    printf '%s' "$block" | grep -oE '"player":\{"id":"[^"]*","first_name":"[^"]*","last_name":"[^"]*","photo_url":"https://[^"]*"\},"number":[^,]*,"role":\{[^}]*\},"is_staff":false' \
+    printf '%s' "$block" | grep -oE '"player":\{"id":"[^"]*","first_name":"[^"]*","last_name":"[^"]*","photo_url":"https://[^"]*"\},"number":[^,]*,"role":\{[^}]*\},"is_staff":(true|false)' \
       | sed -E 's/^"player":\{"id":"([^"]*)".*"photo_url":"([^"]*)".*$/\1 \2/'
   done
 done | sort -u -k1,1 > "$TMP/liste.txt"

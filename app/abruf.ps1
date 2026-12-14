@@ -98,7 +98,7 @@ try {
   $quellen = [ordered]@{}
   if (Test-Path $qDatei) { foreach ($z in [IO.File]::ReadAllLines($qDatei)) { $t = $z.Split(' ', 2); if ($t.Count -eq 2) { $quellen[$t[0]] = $t[1] } } }
   $liste = [ordered]@{}
-  $muster = '"player":\{"id":"([^"]*)","first_name":"[^"]*","last_name":"[^"]*","photo_url":"(https://[^"]*)"\},"number":[^,]*,"role":\{[^}]*\},"is_staff":false'
+  $muster = '"player":\{"id":"([^"]*)","first_name":"[^"]*","last_name":"[^"]*","photo_url":"(https://[^"]*)"\},"number":[^,]*,"role":\{[^}]*\},"is_staff":(?:true|false)'
   Get-ChildItem $cache -Filter '*_l.json' | ForEach-Object {
     $txt = [IO.File]::ReadAllText($_.FullName)
     $i = $txt.IndexOf('"visitor":{"team"')
