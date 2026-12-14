@@ -61,6 +61,8 @@
   const gewertet = spiele.filter(g => g.gewertet);
   const offen = spiele.filter(g => g.offen);
   const urteile = spiele.filter(g => g.urteil);
+  // Abgesagt ohne Wertung (daten/urteile.js mit abgesagt: true): wird überall gezeigt, bringt aber keine Punkte
+  const abg = g => !!(g && g.urteil && URTEIL_HAND[g.id] && URTEIL_HAND[g.id].abgesagt);
   const URTEIL_HAND = window.HB_URTEILE || {};
   const ligaName = normalisiere((roh[0] && roh[0].phase && roh[0].phase.name) || 'Liga').replace(/\s*\(\d+\)$/, '');
   const DETAILS = window.HB_DETAILS || {};
@@ -132,7 +134,7 @@
     tabelle.forEach(z => {
       const bekannt = gewertetOff.concat(urteileAuto).filter(g => g.heim === z.id || g.gast === z.id).length;
       if (z.sp > bekannt) return;
-      urteile.filter(g => URTEIL_HAND[g.id] && (g.heim === z.id || g.gast === z.id)).forEach(g => {
+      urteile.filter(g => URTEIL_HAND[g.id] && !abg(g) && (g.heim === z.id || g.gast === z.id)).forEach(g => {
         const p = g.heim === z.id ? URTEIL_HAND[g.id].heim : URTEIL_HAND[g.id].gast, q = g.heim === z.id ? URTEIL_HAND[g.id].gast : URTEIL_HAND[g.id].heim;
         z.pkt += p; z.sp += 1; if (p > q) z.s += 1; else if (p < q) z.n += 1; else z.u += 1;
         bonus[z.id] = (bonus[z.id] || 0) + p;
@@ -149,7 +151,7 @@
     const urteilVon = id => urteile.filter(g => (g.heim === id || g.gast === id) && !URTEIL_HAND[g.id]).length;
     tabelle = eigeneTab.map(z => {
       const r = { id: z.id, sp: z.sp, s: z.s, u: z.u, n: z.n, tp: z.tp, tm: z.tm, pkt: z.pkt, mpkt: z.mpkt }, nu = urteilVon(z.id);
-      urteile.filter(g => URTEIL_HAND[g.id] && (g.heim === z.id || g.gast === z.id)).forEach(g => {
+      urteile.filter(g => URTEIL_HAND[g.id] && !abg(g) && (g.heim === z.id || g.gast === z.id)).forEach(g => {
         const p = g.heim === z.id ? URTEIL_HAND[g.id].heim : URTEIL_HAND[g.id].gast, q = g.heim === z.id ? URTEIL_HAND[g.id].gast : URTEIL_HAND[g.id].heim;
         r.pkt += p; r.mpkt += q; r.sp += 1; if (p > q) r.s += 1; else if (p < q) r.n += 1; else r.u += 1;
         bonus[z.id] = (bonus[z.id] || 0) + p;
@@ -198,6 +200,7 @@
     return { neu, von: new Date(montag), bis: new Date(montag + 6 * 864e5), platzVorher: platzV(UNSER), platzJetzt: platz(UNSER), vorbei, zurueck, chancen, chanceVon: g => chancen.find(x => x.g === g) };
   })();
   function ergebnisSatz(g) {
+    if (abg(g)) return `${kurz(g.heim)} gegen ${kurz(g.gast)}: abgesagt`;
     if (g.urteil) return URTEIL_HAND[g.id] ? `${kurz(g.heim)} gegen ${kurz(g.gast)}: ${URTEIL_HAND[g.id].notiz}` : `${kurz(g.heim)} gegen ${kurz(g.gast)} am grünen Tisch gewertet`;
     const sieger = g.toreHeim > g.toreGast ? g.heim : g.toreHeim < g.toreGast ? g.gast : null;
     const st = g.toreHeim >= g.toreGast ? stand(g.toreHeim, g.toreGast) : stand(g.toreGast, g.toreHeim);
@@ -280,13 +283,14 @@
   }
   const erwartet = (p, g) => `Erwartet etwa ${esc(kurz(g.heim))} ${Math.round(p.eHeim)}, ${esc(kurz(g.gast))} ${Math.round(p.eGast)}`;
   const ergebnisAus = (g, id) => {
+    if (abg(g)) return 'A';
     const u = g.urteil && URTEIL_HAND[g.id];
     const e = u ? (g.heim === id ? u.heim - u.gast : u.gast - u.heim) : g.heim === id ? g.toreHeim - g.toreGast : g.toreGast - g.toreHeim;
     return e > 0 ? 'S' : e < 0 ? 'N' : 'U';
   };
   // Stand aus Sicht eines Teams; bei einer Wertung am grünen Tisch steht dort „Wertung“
-  const standSicht = (g, id) => g.urteil ? 'Wertung' : g.heim === id ? stand(g.toreHeim, g.toreGast) : stand(g.toreGast, g.toreHeim);
-  const SUN = { S: 'Sieg', U: 'Remis', N: 'Niederlage' };
+  const standSicht = (g, id) => abg(g) ? 'abgesagt' : g.urteil ? 'Wertung' : g.heim === id ? stand(g.toreHeim, g.toreGast) : stand(g.toreGast, g.toreHeim);
+  const SUN = { S: 'Sieg', U: 'Remis', N: 'Niederlage', A: 'Abgesagt' };
 
   // ================= Icons =================
   function ico(n, k) {
@@ -470,7 +474,9 @@
       rechts = `<div class="ergbox">${e ? `<span class="sun ${e}" aria-label="${SUN[e]}">${e}</span>` : ''}<div class="tz" style="grid-template-columns:auto"><span>${g.toreHeim}</span><span>${g.toreGast}</span></div></div>${v ? `<div class="cap t3">Halbzeit ${stand(v.halbzeit.heim, v.halbzeit.gast)}</div>` : ''}`;
     } else {
       paar = `<div>${logo(g.heim)}<span>${esc(kurz(g.heim))}</span></div><div>${logo(g.gast)}<span>${esc(kurz(g.gast))}</span></div>`;
-      if (g.urteil && URTEIL_HAND[g.id]) {
+      if (abg(g)) {
+        rechts = `<div class="ergbox">${s.dabei ? '<span class="sun A" aria-label="Abgesagt">A</span>' : ''}<span class="cap t2">abgesagt</span></div><div class="cap t3">${esc(URTEIL_HAND[g.id].notiz || 'Spiel abgesagt')}</div>`;
+      } else if (g.urteil && URTEIL_HAND[g.id]) {
         const u = URTEIL_HAND[g.id], e = s.dabei ? ergebnisAus(g, fokus) : null;
         paar = `<div class="${u.heim > u.gast ? 'sieger' : u.heim < u.gast ? 'verl' : ''}">${logo(g.heim)}<span>${esc(kurz(g.heim))}</span></div><div class="${u.gast > u.heim ? 'sieger' : u.gast < u.heim ? 'verl' : ''}">${logo(g.gast)}<span>${esc(kurz(g.gast))}</span></div>`;
         rechts = `<div class="ergbox">${e ? `<span class="sun ${e}" aria-label="${SUN[e]}">${e}</span>` : ''}<div class="tz" style="grid-template-columns:auto"><span>${u.heim}</span><span>${u.gast}</span></div></div><div class="cap t3">Punkte · am grünen Tisch</div>`;
@@ -506,8 +512,8 @@
       pfad += (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1);
       const geg = kurz(g.heim === id ? g.gast : g.heim);
       const e = fertig ? ergebnisAus(g, id) : null;
-      const farbe = e ? { S: 'var(--sieg)', U: 'var(--remis)', N: 'var(--niederlage)' }[e] : 'var(--bg-1)';
-      const info = `${g.terminOffen ? 'Termin offen' : tagKurz(g.datum)} ${g.heim === id ? 'gegen' : 'bei'} ${geg} · Siegchance ${pct(v)}` + (g.gewertet ? ` · ${stand(g.toreHeim, g.toreGast)}` : g.urteil ? ` · ${ergebnisAus(g, id) === 'S' ? 'Sieg' : ergebnisAus(g, id) === 'N' ? 'Niederlage' : 'Remis'} am grünen Tisch` : '');
+      const farbe = e ? { S: 'var(--sieg)', U: 'var(--remis)', N: 'var(--niederlage)', A: 'var(--text-3)' }[e] : 'var(--bg-1)';
+      const info = `${g.terminOffen ? 'Termin offen' : tagKurz(g.datum)} ${g.heim === id ? 'gegen' : 'bei'} ${geg} · Siegchance ${pct(v)}` + (g.gewertet ? ` · ${stand(g.toreHeim, g.toreGast)}` : abg(g) ? ' · abgesagt' : g.urteil ? ` · ${ergebnisAus(g, id) === 'S' ? 'Sieg' : ergebnisAus(g, id) === 'N' ? 'Niederlage' : 'Remis'} am grünen Tisch` : '');
       punkte += `<g class="pkt" data-wert="${esc(info)}" data-spiel="${g.id}" style="cursor:pointer"><circle cx="${x(i)}" cy="${y(v)}" r="14" fill="transparent"/><circle cx="${x(i)}" cy="${y(v)}" r="4.5" fill="${farbe}" stroke="${e ? farbe : 'var(--accent)'}" stroke-width="2"/></g>`;
       if (i % jede === 0) punkte += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--text-3)">${g.terminOffen ? 'offen' : tagKurz(g.datum)}</text>`;
     });
@@ -676,7 +682,7 @@
     if (letztes) {
       const e = ergebnisAus(letztes, fokus), geg = kurz(letztes.heim === fokus ? letztes.gast : letztes.heim), wo = letztes.heim === fokus ? 'gegen' : 'bei';
       const st = standSicht(letztes, fokus);
-      moment = letztes.urteil ? `${e === 'S' ? 'Sieg' : e === 'N' ? 'Niederlage' : 'Remis'} am grünen Tisch ${wo} ${esc(geg)}` : e === 'S' ? `Sieg ${wo} ${esc(geg)}, ${st}!` : e === 'U' ? `Remis ${wo} ${esc(geg)}, ${st}` : `${st} ${wo} ${esc(geg)}`;
+      moment = abg(letztes) ? `Spiel ${wo} ${esc(geg)} abgesagt` : letztes.urteil ? `${e === 'S' ? 'Sieg' : e === 'N' ? 'Niederlage' : 'Remis'} am grünen Tisch ${wo} ${esc(geg)}` : e === 'S' ? `Sieg ${wo} ${esc(geg)}, ${st}!` : e === 'U' ? `Remis ${wo} ${esc(geg)}, ${st}` : `${st} ${wo} ${esc(geg)}`;
     }
     const formHtml = form.length ? `${letztes ? `<p style="margin:0 0 12px">Zuletzt: <b>${moment}</b> <span class="t2">${tagLang(letztes.datum)}</span></p>` : ''}
       <div class="formreihe">${form.map((g, i) => { const geg = g.heim === fokus ? g.gast : g.heim; return `<button data-spiel="${g.id}">${i === 0 ? '<span class="micro" style="font-size:11px">zuletzt</span>' : '<span class="micro" style="font-size:11px;visibility:hidden">.</span>'}${formSun(g, fokus, true)}<span>${esc(kurz(geg).split(' ')[0])}</span><span class="t3">${standSicht(g, fokus)}</span></button>`; }).join('')}</div>
@@ -765,7 +771,7 @@
       if (worst && worst.d < -0.4) z.push(['Schwächste Phase', `Minute ${worst.i * 10} bis ${worst.i * 10 + 20} (im Schnitt ${vz1(worst.d)} Tore) – hier zuschlagen`]);
     }
     const form = formVon(geg).slice(-3).reverse();
-    if (form.length) z.push(['Form', form.map(x => { const e = ergebnisAus(x, geg); return `${e === 'S' ? 'Sieg' : e === 'U' ? 'Remis' : 'Niederlage'} ${x.urteil ? 'am grünen Tisch' : standSicht(x, geg)} ${x.heim === geg ? 'gegen' : 'bei'} ${kurz(x.heim === geg ? x.gast : x.heim)}`; }).join(' · ')]);
+    if (form.length) z.push(['Form', form.map(x => { const e = ergebnisAus(x, geg); return abg(x) ? `abgesagt ${x.heim === geg ? 'gegen' : 'bei'} ${kurz(x.heim === geg ? x.gast : x.heim)}` : `${e === 'S' ? 'Sieg' : e === 'U' ? 'Remis' : 'Niederlage'} ${x.urteil ? 'am grünen Tisch' : standSicht(x, geg)} ${x.heim === geg ? 'gegen' : 'bei'} ${kurz(x.heim === geg ? x.gast : x.heim)}`; }).join(' · ')]);
     return z.map(([k2, v2]) => [`${kurz(geg)}: ${k2}`, v2]);
   }
 
@@ -868,7 +874,7 @@
     const eigen = g => g.heim === UNSER || g.gast === UNSER;
     const team = (id, tore, sieg) => `<span class="ae-team${sieg ? ' sieg' : ''}${id === UNSER ? ' wir' : ''}">${logo(id, 20)}<span>${esc(kurz(id))}</span></span><span class="ae-tor${sieg ? ' sieg' : ''}">${tore}</span>`;
     const spiel = g => {
-      if (g.urteil) return `<button class="ae-spiel${eigen(g) ? ' eigen' : ''}" data-spiel="${g.id}"><span class="ae-tag">${esc(tagKurz(g.datum))}</span><span class="ae-paar">${team(g.heim, '', false)}${team(g.gast, '', false)}</span><span class="ae-urteil">am grünen Tisch</span></button>`;
+      if (g.urteil) return `<button class="ae-spiel${eigen(g) ? ' eigen' : ''}" data-spiel="${g.id}"><span class="ae-tag">${esc(tagKurz(g.datum))}</span><span class="ae-paar">${team(g.heim, '', false)}${team(g.gast, '', false)}</span><span class="ae-urteil">${abg(g) ? 'abgesagt' : 'am grünen Tisch'}</span></button>`;
       const sh = g.toreHeim > g.toreGast, sg = g.toreGast > g.toreHeim;
       return `<button class="ae-spiel${eigen(g) ? ' eigen' : ''}" data-spiel="${g.id}"><span class="ae-tag">${esc(tagKurz(g.datum))}</span><span class="ae-paar">${team(g.heim, g.toreHeim, sh)}${team(g.gast, g.toreGast, sg)}</span></button>`;
     };
@@ -908,6 +914,7 @@
   function ergebnisDaten(g) {
     if (g.ai) return aiDaten();
     if (g.sponsor) return sponsorDaten(g);
+    if (abg(g)) return Object.assign(matchdayDaten(g), { datumLang: `${tagLang(g.datum)} ${g.datum.getUTCFullYear()}`, zeit: null, titel: 'ABGESAGT', boxGross: tagKurz(g.datum), boxKlein: 'KEIN SPIEL', halle: 'Kurzfristig abgesagt, noch ohne Wertung', etikett: '', spruch: 'Wir sehen uns in der Rückrunde.' });
     if (!g.gewertet) return matchdayDaten(g);
     const eigen = g.heim === UNSER ? 'heim' : g.gast === UNSER ? 'gast' : null;
     const eig = eigen === 'heim' ? g.toreHeim - g.toreGast : g.toreGast - g.toreHeim;
@@ -1145,12 +1152,12 @@
   function seiteSocial() {
     const kopf = seitenkopf('Social & Assets', `${esc(kurz(UNSER))} · Bilder, Nachrichten und Song zum Teilen, z. B. in WhatsApp`);
     const meine = spiele.filter(g => g.heim === UNSER || g.gast === UNSER);
-    const kommend = meine.filter(g => g.offen), gespielt = meine.filter(g => g.gewertet).slice().reverse();
+    const kommend = meine.filter(g => g.offen), gespielt = meine.filter(g => g.gewertet || abg(g)).slice().sort((a, b) => b.datum - a.datum);
     const naechstes = kommend[0];
-    const titelVon = g => `${g.terminOffen ? 'Termin folgt' : tagKurz(g.datum)} · ${g.heim === UNSER ? 'gegen' : 'bei'} ${esc(kurz(g.heim === UNSER ? g.gast : g.heim))}${g.gewertet ? ` · ${g.heim === UNSER ? stand(g.toreHeim, g.toreGast) : stand(g.toreGast, g.toreHeim)}` : ''}`;
+    const titelVon = g => `${g.terminOffen ? 'Termin folgt' : tagKurz(g.datum)} · ${g.heim === UNSER ? 'gegen' : 'bei'} ${esc(kurz(g.heim === UNSER ? g.gast : g.heim))}${g.gewertet ? ` · ${g.heim === UNSER ? stand(g.toreHeim, g.toreGast) : stand(g.toreGast, g.toreHeim)}` : abg(g) ? ' · abgesagt' : ''}`;
     // Am Handy als aufklappbare Zeile (nur das nächste Spiel offen), am Computer immer offen
     const mobil = window.innerWidth < 600;
-    const karte = (g, offen) => `<details class="ebild-karte"${!mobil || offen ? ' open' : ''}><summary class="ebild-titel">${g.gewertet ? `<span class="sun ${ergebnisAus(g, UNSER)}">${ergebnisAus(g, UNSER)}</span>` : `<span class="md-punkt">${ico('kalender', 1)}</span>`}<span>${titelVon(g)}</span>${mobil ? ico('chev', 1) : ''}</summary>${ergebnisBildHtml(g, true)}${g.gewertet ? berichtHtml(g) : ''}</details>`;
+    const karte = (g, offen) => `<details class="ebild-karte"${!mobil || offen ? ' open' : ''}><summary class="ebild-titel">${g.gewertet || abg(g) ? `<span class="sun ${ergebnisAus(g, UNSER)}">${ergebnisAus(g, UNSER)}</span>` : `<span class="md-punkt">${ico('kalender', 1)}</span>`}<span>${titelVon(g)}</span>${mobil ? ico('chev', 1) : ''}</summary>${ergebnisBildHtml(g, true)}${g.gewertet ? berichtHtml(g) : ''}</details>`;
     const leiste = `<div class="social-leiste"><span class="cap t2">Format für alle Bilder</span>${formatWahl()}</div>`;
     const t = whatsappText();
     const nachricht = t ? `<div><div class="ebild-titel">Nachricht fürs Team</div><pre class="wa-vorschau">${esc(t)}</pre><div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px"><a class="btn prim wa-knopf" href="${whatsappLink()}" target="_blank" rel="noopener">${ico('teilen', 1)} In WhatsApp öffnen</a><button class="btn" data-aktion="waKopieren">Text kopieren</button></div></div>` : '';
@@ -1774,14 +1781,14 @@
       } else html += `<div class="leer">${ico('info')}<b>Kein Spielbericht</b><p>Für dieses Spiel gibt es keinen Spielbericht. Ergebnis und Chance stehen oben.</p></div>`;
     } else if (g.urteil) {
       if (URTEIL_HAND[g.id] && vorher[g.id]) html += `<div class="micro">Chance vor dem Spiel</div>${dreiHG(vorher[g.id], g)}${streifenHG(vorher[g.id], g, true)}`;
-      html += `<p class="meta">${URTEIL_HAND[g.id] ? `${esc(URTEIL_HAND[g.id].notiz)}. Die Wertung (${URTEIL_HAND[g.id].heim}:${URTEIL_HAND[g.id].gast} Punkte) ist von Hand eingetragen, bis handball.net sie in der Tabelle führt.` : 'Dieses Spiel wurde am grünen Tisch gewertet. handball.net zeigt dazu kein Ergebnis.'}</p>`;
+      html += abg(g) ? `<p class="meta">${esc(URTEIL_HAND[g.id].notiz || 'Spiel abgesagt')}. Bei handball.net steht es als beendet, aber ohne Ergebnis und ohne Punkte. Sobald der Verband es wertet, übernimmt Anwurf die Wertung.</p>` : `<p class="meta">${URTEIL_HAND[g.id] ? `${esc(URTEIL_HAND[g.id].notiz)}. Die Wertung (${URTEIL_HAND[g.id].heim}:${URTEIL_HAND[g.id].gast} Punkte) ist von Hand eingetragen, bis handball.net sie in der Tabelle führt.` : 'Dieses Spiel wurde am grünen Tisch gewertet. handball.net zeigt dazu kein Ergebnis.'}</p>`;
     } else {
       const p = prognose(modell, g.heim, g.gast), s = sicht(g);
       html += `${dreiHG(p, g)}${streifenHG(p, g, true)}<div class="cap t2" style="text-align:center;margin-top:8px">${erwartet(p, g)}</div>
         <div class="kacheln" style="margin-top:20px">${[g.heim, g.gast].map(tid => kachel(esc(kurz(tid)), `${platz(tid)}.`, `Teamstärke ${vz(staerke(modell, tid))} Tore · zuletzt ${spieleVon(tid).slice(-3).reverse().map(x => ergebnisAus(x, tid)).join(' ') || 'noch nichts'}`)).join('')}</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${s.dabei ? '<button class="btn prim" data-bereich="matchplan">Matchplan</button>' : ''}<button class="btn${s.dabei ? '' : ' prim'}" data-labor="${g.id}" style="${s.dabei ? '' : 'grid-column:1/-1'}">Durchspielen</button></div>`;
     }
-    oeffneSheet(`${g.gewertet ? 'Ergebnis' : g.urteil ? 'Wertung' : 'Vorschau'} · Spieltag ${g.runde}`, html);
+    oeffneSheet(`${g.gewertet ? 'Ergebnis' : abg(g) ? 'Abgesagt' : g.urteil ? 'Wertung' : 'Vorschau'} · Spieltag ${g.runde}`, html);
     ergebnisBildZeigen();
   }
 

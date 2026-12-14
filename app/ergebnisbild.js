@@ -236,7 +236,7 @@
     ctx.fillText(`${d.liga.replace(/\s*(Frauen|Damen|Männer|Herren)\b.*$/i, '').toUpperCase()} HAMBURG · SAISON ${d.saison}`, W / 2, L.titelY - Math.round(L.titel * 0.86) - 26);
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     ctx.fillStyle = T.text;
-    ctx.font = `${L.titel}px ${F.titel}`; ctx.fillText(md ? 'MATCHDAY' : 'ENDSTAND', W / 2, L.titelY);
+    ctx.font = `${L.titel}px ${F.titel}`; ctx.fillText(d.titel || (md ? 'MATCHDAY' : 'ENDSTAND'), W / 2, L.titelY);
     ctx.font = `600 30px ${F.text}`; ctx.fillStyle = T.sub;
     ctx.fillText(`Spieltag ${d.runde} · ${d.datumLang}`, W / 2, L.subY);
 
@@ -263,9 +263,9 @@
     if (md) {
       ctx.textAlign = 'center';
       ctx.fillStyle = T.boxText; ctx.font = `${d.zeit ? 112 : 92}px ${F.titel}`;
-      ctx.fillText(d.zeit ? d.zeit : 'FOLGT', W / 2, sY + sH / 2 - 4);
+      ctx.fillText(d.boxGross || (d.zeit ? d.zeit : 'FOLGT'), W / 2, sY + sH / 2 - 4);
       ctx.fillStyle = FARBE.grau; ctx.font = `600 22px ${F.text}`;
-      ctx.fillText(d.zeit ? 'ANWURF' : 'TERMIN', W / 2, sY + sH - 20);
+      ctx.fillText(d.boxKlein || (d.zeit ? 'ANWURF' : 'TERMIN'), W / 2, sY + sH - 20);
     } else {
       ctx.font = `120px ${F.titel}`;
       const th = String(d.toreHeim), tg = String(d.toreGast);
