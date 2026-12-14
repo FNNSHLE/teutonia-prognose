@@ -446,6 +446,20 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .aend-block .delta { font-size: 12px; font-weight: 600; margin-left: 4px; }
 .aend-block .delta.plus { color: var(--sieg-text); } .aend-block .delta.minus { color: var(--niederlage-text); }
 .ae-liste { display: grid; gap: 6px; }
+.tr-ki { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; padding: 16px; margin-bottom: var(--gap); border-radius: var(--r-l); background: #0B0B0C; color: #fff; box-shadow: inset 0 -5px 0 #E10600; }
+.tr-ki .t2 { color: #CFCFD4; }
+.tr-form { display: grid; gap: 16px; }
+.tr-form .micro { display: block; margin-bottom: 6px; }
+.tr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tr-chip { border: 1px solid var(--line-2); background: var(--bg-1); color: var(--text-1); border-radius: var(--r-full); min-height: 36px; padding: 0 12px; font: inherit; font-size: 14px; cursor: pointer; }
+.tr-chip[aria-pressed="true"] { background: var(--text-1); color: var(--bg-0); border-color: var(--text-1); }
+.tr-zeile { display: flex; flex-wrap: wrap; gap: 12px; }
+.tr-num { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 14px; }
+.tr-num input, .tr-num select { font: inherit; font-size: 16px; min-height: 40px; padding: 4px 8px; border: 1px solid var(--line-2); border-radius: var(--r-s); background: var(--bg-1); color: var(--text-1); width: 96px; }
+.tr-block { display: grid; grid-template-columns: 64px minmax(0,1fr); gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line-1); }
+.tr-block:last-of-type { border-bottom: 0; }
+.tr-uhr { display: flex; flex-direction: column; }
+.tr-uhr b { font-family: 'AnwurfAnton', var(--font-display); font-size: 22px; font-weight: 400; line-height: 1.1; }
 @font-face { font-family: 'AnwurfAnton'; src: url('assets/fonts/anton.woff') format('woff'); font-display: swap; }
 .stoerer { position: relative; overflow: hidden; margin-bottom: var(--gap); padding: 24px 22px 20px; border-radius: var(--r-l); background: #0B0B0C; color: #fff; border: 1px solid #2A2A2F; box-shadow: inset 0 -5px 0 #E10600; }
 .stoerer::after { content: ""; position: absolute; right: -40px; top: -40px; width: 180px; height: 180px; border-radius: 50%; border: 18px solid #E10600; opacity: .85; }
@@ -746,11 +760,12 @@ details.ebild-karte > summary { cursor: default; }
 <script src="modell.js?v=23"></script>
 <script src="spielerinnen.js?v=23"></script>
 <script src="kennzahlen.js?v=23"></script>
+<script src="training.js?v=1"></script>
 <script src="matchplan.js?v=24"></script>
 <script src="goalkeepers.js?v=23"></script>
 <script src="tracker.js?v=23"></script>
 <script src="ergebnisbild.js?v=20"></script>
-<script src="app.js?v=86"></script>
+<script src="app.js?v=87"></script>
 
 </body>
 </html>

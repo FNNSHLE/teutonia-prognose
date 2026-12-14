@@ -376,6 +376,7 @@
     { id: 'teams', name: 'Teams', kurz: 'Teams', ico: 'schilde' },
     { id: 'social', name: 'Social & Assets', kurz: 'Social', ico: 'kamera' },
     { id: 'podcast', name: 'Analyse-Podcast', kurz: 'Podcast', ico: 'mikro' },
+    { id: 'training', name: 'Training', kurz: 'Training', ico: 'labor' },
     { id: 'erfassung', name: 'Torhüterin erfassen', kurz: 'Erfassung', ico: 'tor' },
     { id: 'methodik', name: 'So rechnet Anwurf', kurz: 'Methodik', ico: 'info' },
   ];
@@ -1187,6 +1188,56 @@
   ];
   const folgeUrl = f => new URL(f.src, location.href).href;
   const datumDe = s => { const [j, m, t] = s.split('-').map(Number); return `${t}. ${['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][m - 1]} ${j}`; };
+  // ================= Training (app/training.js) =================
+  // Planer ohne KI aus der Übungsbibliothek, dazu der Trainingsplaner mit Claude (Artifact) für individuelle Pläne.
+  const KI_PLANER = 'https://claude.ai/artifact/GyyQ1Fx7wsNq3zuZHVUKLX';
+  const trainingStand = () => Object.assign({ ziele: ['rueckzug', 'spass'], dabei: null, herren: 0, start: '19:00', dauer: 90, material: ['Bälle', 'Leibchen', 'Hütchen', 'Matten'] }, merk.get('training', {}));
+  function trainingKader() {
+    const t = B.teams[UNSER]; if (!t) return [];
+    return t.liste.filter(s => !istRaus(s)).map(s => ({ id: s.id, name: s.name, pos: (PROFIL[s.id] && PROFIL[s.id].position) || [], tw: !!s.torwart }))
+      .sort((a, b) => (a.tw ? 0 : 1) - (b.tw ? 0 : 1) || a.name.localeCompare(b.name));
+  }
+  function seiteTraining() {
+    const st = trainingStand(), kader = trainingKader();
+    const dabei = st.dabei || kader.map(k => k.id);
+    const n = kader.filter(k => dabei.includes(k.id)).length + Number(st.herren || 0);
+    const plan = window.trainingPlan ? window.trainingPlan({ goals: st.ziele, players: n, minutes: Number(st.dauer), start: st.start, gear: st.material }) : [];
+    const plus = (t, m) => { const [h, mi] = t.split(':').map(Number), x = h * 60 + mi + m; return `${String(Math.floor(x / 60) % 24).padStart(2, '0')}:${String(x % 60).padStart(2, '0')}`; };
+    let uhr = st.start;
+    const bloecke = plan.map(e => { const von = uhr; uhr = plus(uhr, e.mins); return `<div class="tr-block"><div class="tr-uhr"><b>${von}</b><span class="cap t2">${e.mins} Min.</span></div><div><b style="font-weight:600">${esc(e.title)}</b><p class="t2" style="margin:2px 0 4px">${esc(e.text)}</p>${e.cue.length ? `<span class="cap">${e.cue.map(esc).join(' · ')}</span>` : ''}</div></div>`; }).join('');
+    const chip = (gruppe, wert, name, an) => `<button class="tr-chip" data-tr="${gruppe}" data-wert="${esc(wert)}" aria-pressed="${an}">${esc(name)}</button>`;
+    const ziele = (window.TRAINING_GOALS || []).map(([id, name]) => chip('ziel', id, name, st.ziele.includes(id))).join('');
+    const leute = kader.map(k => chip('dabei', k.id, `${k.name.split(' ')[0]}${k.tw ? ' (TW)' : ''}`, dabei.includes(k.id))).join('');
+    const mat = ['Bälle', 'Leibchen', 'Hütchen', 'Matten', 'Koordinationsleiter', 'Basketballkörbe'].map(m => chip('mat', m, m, st.material.includes(m))).join('');
+    const txt = `*Training ${st.start} Uhr (${st.dauer} Min.)*\n` + (() => { let u = st.start; return plan.map(e => { const v = u; u = plus(u, e.mins); return `${v} ${e.title} (${e.mins} Min.)`; }).join('\n'); })();
+    const eingabe = `<div class="tr-form">
+        <div><span class="micro">Ziele</span><div class="tr-chips">${ziele}</div></div>
+        <div><span class="micro">Wer kommt · ${n} insgesamt</span><div class="tr-chips">${leute}</div>
+          <label class="tr-num">Herren <input type="number" min="0" max="20" value="${Number(st.herren) || 0}" data-tr-feld="herren"></label></div>
+        <div class="tr-zeile"><label class="tr-num">Start <input type="time" value="${esc(st.start)}" data-tr-feld="start"></label>
+          <label class="tr-num">Minuten <select data-tr-feld="dauer">${[60, 75, 90, 105, 120].map(m => `<option${m === Number(st.dauer) ? ' selected' : ''}>${m}</option>`).join('')}</select></label></div>
+        <div><span class="micro">Material</span><div class="tr-chips">${mat}</div></div>
+      </div>`;
+    return `${seitenkopf('Training', 'Ziel wählen, Zusagen abhaken, Plan bekommen')}
+      <div class="tr-ki"><div><b>Individueller Plan mit Claude</b><p class="t2" style="margin:2px 0 0">Ziele und Zusagen eingeben, Claude schreibt den ganzen Plan mit Übungen und Ansagen. Dafür braucht es einen Claude-Zugang.</p></div><a class="btn prim" href="${KI_PLANER}" target="_blank" rel="noopener">Trainingsplaner öffnen</a></div>
+      ${modul('Eingabe', eingabe, { eyebrow: 'Schneller Plan aus der Übungsbibliothek' })}
+      ${modul('Vorschlag', `${bloecke}<div class="aktionen" style="margin-top:12px"><a class="btn" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">${ico('teilen', 1)} Per WhatsApp teilen</a></div>`,
+        { eyebrow: `${st.start} bis ${uhr} Uhr · ${n} Personen`, fuss: 'Aufbau wie bei euch üblich: 10 Minuten laufen, Spiel bis halb, dann Übungen. Kraft nur mit eigenem Körpergewicht. Herren spielen gemischt mit, nicht gegen euch.' })}`;
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-tr]'); if (!b) return;
+    const st = trainingStand(), w = b.dataset.wert;
+    const tausch = (l, v) => l.includes(v) ? l.filter(x => x !== v) : l.concat(v);
+    if (b.dataset.tr === 'ziel') st.ziele = tausch(st.ziele, w);
+    if (b.dataset.tr === 'mat') st.material = tausch(st.material, w);
+    if (b.dataset.tr === 'dabei') st.dabei = tausch(st.dabei || trainingKader().map(k => k.id), w);
+    merk.set('training', st); zeichne();
+  });
+  document.addEventListener('change', e => {
+    const f = e.target.closest && e.target.closest('[data-tr-feld]'); if (!f) return;
+    const st = trainingStand(); st[f.dataset.trFeld] = f.value; merk.set('training', st); zeichne();
+  });
+
   function seitePodcast() {
     const kopf = seitenkopf('Analyse-Podcast', `${esc(PODCAST.titel)} · jeden Freitag`);
     const folge = (f, neu) => `<article class="folge${neu ? ' neu' : ''}">
@@ -1781,7 +1832,7 @@
   // ================= Zeichnen =================
   let letzteBreite = 0;
   function zeichne(scrollOben) {
-    const seiten = { heute: seiteHeute, matchplan: seiteMatchplan, spiele: seiteSpiele, tabelle: seiteTabelle, labor: seiteLabor, spielerinnen: seiteSpielerinnen, teams: seiteTeams, methodik: seiteMethodik, erfassung: seiteErfassung, social: seiteSocial, podcast: seitePodcast };
+    const seiten = { heute: seiteHeute, matchplan: seiteMatchplan, spiele: seiteSpiele, tabelle: seiteTabelle, labor: seiteLabor, spielerinnen: seiteSpielerinnen, teams: seiteTeams, methodik: seiteMethodik, erfassung: seiteErfassung, social: seiteSocial, podcast: seitePodcast, training: seiteTraining };
     if (!seiten[bereich]) bereich = 'heute';
     if (window.trackerUnmount) trackerUnmount(); // Preact-Baum sauber abbauen, bevor der Inhalt ersetzt wird
     gerüst();
