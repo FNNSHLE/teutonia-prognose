@@ -31,6 +31,7 @@ app/app.js                 UI, routing, rendering, data preparation (IIFE, ~1000
 app/modell.js              Team strength model, win probabilities, season simulation
 app/spielerinnen.js        Player evaluation from match reports, lineup effects, match timelines
 app/kennzahlen.js          Per-team metrics from live ticker (phases, 7m, suspensions, timeouts)
+app/training.js            Exercise library + trainingPlan() for the area „Training“ (10 min running, game until half past, then exercises); links to the Claude artifact planner (KI_PLANER in app.js)
 app/matchplan.js           Rule engine producing recommendations/findings for the next match + lineup optimiser
 app/tracker.js             Goalkeeper tracker (Preact + htm components, own state, mounted by app.js; English)
 app/goalkeepers.js         Evaluation of the goalkeeper records: stats, goal impact, zone SVG (English)
