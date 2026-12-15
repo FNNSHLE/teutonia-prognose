@@ -42,7 +42,8 @@
     const hand = !m.status.is_finished && (window.HB_ERGEBNISSE || {})[m.id];
     const r = hand ? { local: hand.heim, visitor: hand.gast } : m.result || {};
     const fertig = m.status.is_finished || !!hand;
-    const hat = typeof r.local === 'number' && typeof r.visitor === 'number';
+    // 0:0 bei einem beendeten Spiel ist eine Wertung am grünen Tisch (z. B. Absage), kein echtes Ergebnis
+    const hat = typeof r.local === 'number' && typeof r.visitor === 'number' && !(r.local === 0 && r.visitor === 0);
     const inst = m.field && m.field.installation;
     return {
       id: m.id, runde: m.round, datum: new Date(m.date), terminOffen: /T00:00:00/.test(m.date),
@@ -145,7 +146,9 @@
         z.sp += 1; z.tp += a; z.tm += b; if (a > b) { z.s += 1; z.pkt += 2; } else if (a < b) z.n += 1; else { z.u += 1; z.pkt += 1; }
       });
     });
-    tabelle.sort((a, b) => b.pkt - a.pkt || (b.tp - b.tm) - (a.tp - a.tm) || b.tp - a.tp);
+    // Bei Punktgleichheit gilt die Reihenfolge von handball.net (direkter Vergleich), sonst Tordifferenz
+    const offPos = id => offiziell[id] && typeof offiziell[id].position === 'number' ? offiziell[id].position : 99;
+    tabelle.sort((a, b) => b.pkt - a.pkt || offPos(a.id) - offPos(b.id) || (b.tp - b.tm) - (a.tp - a.tm) || b.tp - a.tp);
   } else {
     // Von Hand eingetragene Wertungen (daten/urteile.js) gehen vor, die übrigen Urteile kommen aus der offiziellen Tabelle
     const urteilVon = id => urteile.filter(g => (g.heim === id || g.gast === id) && !URTEIL_HAND[g.id]).length;
@@ -914,6 +917,10 @@
   function ergebnisDaten(g) {
     if (g.ai) return aiDaten();
     if (g.sponsor) return sponsorDaten(g);
+    if (g.urteil && !abg(g) && URTEIL_HAND[g.id]) {
+      const u = URTEIL_HAND[g.id], wir = g.heim === UNSER ? u.heim : u.gast, sie = g.heim === UNSER ? u.gast : u.heim;
+      return Object.assign(matchdayDaten(g), { datumLang: `${tagLang(g.datum)} ${g.datum.getUTCFullYear()}`, zeit: null, titel: 'ABGESAGT', boxGross: `${u.heim}:${u.gast}`, boxKlein: 'PUNKTE', halle: wir > sie ? 'Am grünen Tisch für uns gewertet' : 'Am grünen Tisch gewertet', etikett: '', spruch: wir > sie ? 'Zwei Punkte, null Minuten. Weiter geht’s!' : 'Wir sehen uns in der Rückrunde.' });
+    }
     if (abg(g)) return Object.assign(matchdayDaten(g), { datumLang: `${tagLang(g.datum)} ${g.datum.getUTCFullYear()}`, zeit: null, titel: 'ABGESAGT', boxGross: tagKurz(g.datum), boxKlein: 'KEIN SPIEL', halle: 'Kurzfristig abgesagt, noch ohne Wertung', etikett: '', spruch: 'Wir sehen uns in der Rückrunde.' });
     if (!g.gewertet) return matchdayDaten(g);
     const eigen = g.heim === UNSER ? 'heim' : g.gast === UNSER ? 'gast' : null;
@@ -1152,12 +1159,12 @@
   function seiteSocial() {
     const kopf = seitenkopf('Social & Assets', `${esc(kurz(UNSER))} · Bilder, Nachrichten und Song zum Teilen, z. B. in WhatsApp`);
     const meine = spiele.filter(g => g.heim === UNSER || g.gast === UNSER);
-    const kommend = meine.filter(g => g.offen), gespielt = meine.filter(g => g.gewertet || abg(g)).slice().sort((a, b) => b.datum - a.datum);
+    const kommend = meine.filter(g => g.offen), gespielt = meine.filter(g => g.gewertet || g.urteil).slice().sort((a, b) => b.datum - a.datum);
     const naechstes = kommend[0];
-    const titelVon = g => `${g.terminOffen ? 'Termin folgt' : tagKurz(g.datum)} · ${g.heim === UNSER ? 'gegen' : 'bei'} ${esc(kurz(g.heim === UNSER ? g.gast : g.heim))}${g.gewertet ? ` · ${g.heim === UNSER ? stand(g.toreHeim, g.toreGast) : stand(g.toreGast, g.toreHeim)}` : abg(g) ? ' · abgesagt' : ''}`;
+    const titelVon = g => `${g.terminOffen ? 'Termin folgt' : tagKurz(g.datum)} · ${g.heim === UNSER ? 'gegen' : 'bei'} ${esc(kurz(g.heim === UNSER ? g.gast : g.heim))}${g.gewertet ? ` · ${g.heim === UNSER ? stand(g.toreHeim, g.toreGast) : stand(g.toreGast, g.toreHeim)}` : abg(g) ? ' · abgesagt' : g.urteil ? ' · am grünen Tisch' : ''}`;
     // Am Handy als aufklappbare Zeile (nur das nächste Spiel offen), am Computer immer offen
     const mobil = window.innerWidth < 600;
-    const karte = (g, offen) => `<details class="ebild-karte"${!mobil || offen ? ' open' : ''}><summary class="ebild-titel">${g.gewertet || abg(g) ? `<span class="sun ${ergebnisAus(g, UNSER)}">${ergebnisAus(g, UNSER)}</span>` : `<span class="md-punkt">${ico('kalender', 1)}</span>`}<span>${titelVon(g)}</span>${mobil ? ico('chev', 1) : ''}</summary>${ergebnisBildHtml(g, true)}${g.gewertet ? berichtHtml(g) : ''}</details>`;
+    const karte = (g, offen) => `<details class="ebild-karte"${!mobil || offen ? ' open' : ''}><summary class="ebild-titel">${g.gewertet || g.urteil ? `<span class="sun ${ergebnisAus(g, UNSER)}">${ergebnisAus(g, UNSER)}</span>` : `<span class="md-punkt">${ico('kalender', 1)}</span>`}<span>${titelVon(g)}</span>${mobil ? ico('chev', 1) : ''}</summary>${ergebnisBildHtml(g, true)}${g.gewertet ? berichtHtml(g) : ''}</details>`;
     const leiste = `<div class="social-leiste"><span class="cap t2">Format für alle Bilder</span>${formatWahl()}</div>`;
     const t = whatsappText();
     const nachricht = t ? `<div><div class="ebild-titel">Nachricht fürs Team</div><pre class="wa-vorschau">${esc(t)}</pre><div style="display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px"><a class="btn prim wa-knopf" href="${whatsappLink()}" target="_blank" rel="noopener">${ico('teilen', 1)} In WhatsApp öffnen</a><button class="btn" data-aktion="waKopieren">Text kopieren</button></div></div>` : '';
@@ -1781,7 +1788,7 @@
       } else html += `<div class="leer">${ico('info')}<b>Kein Spielbericht</b><p>Für dieses Spiel gibt es keinen Spielbericht. Ergebnis und Chance stehen oben.</p></div>`;
     } else if (g.urteil) {
       if (URTEIL_HAND[g.id] && vorher[g.id]) html += `<div class="micro">Chance vor dem Spiel</div>${dreiHG(vorher[g.id], g)}${streifenHG(vorher[g.id], g, true)}`;
-      html += abg(g) ? `<p class="meta">${esc(URTEIL_HAND[g.id].notiz || 'Spiel abgesagt')}. Bei handball.net steht es als beendet, aber ohne Ergebnis und ohne Punkte. Sobald der Verband es wertet, übernimmt Anwurf die Wertung.</p>` : `<p class="meta">${URTEIL_HAND[g.id] ? `${esc(URTEIL_HAND[g.id].notiz)}. Die Wertung (${URTEIL_HAND[g.id].heim}:${URTEIL_HAND[g.id].gast} Punkte) ist von Hand eingetragen, bis handball.net sie in der Tabelle führt.` : 'Dieses Spiel wurde am grünen Tisch gewertet. handball.net zeigt dazu kein Ergebnis.'}</p>`;
+      html += abg(g) ? `<p class="meta">${esc(URTEIL_HAND[g.id].notiz || 'Spiel abgesagt')}. Bei handball.net steht es als beendet, aber ohne Ergebnis und ohne Punkte. Sobald der Verband es wertet, übernimmt Anwurf die Wertung.</p>` : `<p class="meta">${URTEIL_HAND[g.id] ? `${esc(URTEIL_HAND[g.id].notiz)}. ${offAktuell ? 'Gewertet laut handball.net.' : `Die Wertung (${URTEIL_HAND[g.id].heim}:${URTEIL_HAND[g.id].gast} Punkte) ist von Hand eingetragen, bis handball.net sie in der Tabelle führt.`}` : 'Dieses Spiel wurde am grünen Tisch gewertet. handball.net zeigt dazu kein Ergebnis.'}</p>`;
     } else {
       const p = prognose(modell, g.heim, g.gast), s = sicht(g);
       html += `${dreiHG(p, g)}${streifenHG(p, g, true)}<div class="cap t2" style="text-align:center;margin-top:8px">${erwartet(p, g)}</div>
