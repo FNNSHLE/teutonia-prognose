@@ -1196,12 +1196,13 @@
   // Folgen von „Kattas AI-Analyse Freitag“. Audio liegt in app/assets/podcast/, neue Folgen oben in FOLGEN eintragen.
   const PODCAST = { titel: 'Kattas AI-Analyse Freitag', cover: 'assets/podcast/cover.jpg' };
   const FOLGEN = [
-    { id: '2026-12-16', datum: '2026-12-16', titel: 'Teutonia 10 ohne Trainer auf Platz drei', src: 'assets/podcast/2026-12-16-ohne-trainer-platz-drei.m4a', dauer: 1212,
+    { id: '2026-12-16', datum: '2026-12-16', titel: 'Teutonia 10 ohne Trainer auf Platz drei', src: 'assets/podcast/2026-12-16-ohne-trainer-platz-drei.m4a', cover: 'assets/podcast/cover-mittwoch.jpg', seite: 'podcast/2026-12-16.html', dauer: 1212,
       text: 'Platz drei zum Fest: die Wertung gegen Alstertal, das 22:8 gegen St. Pauli und das Warten auf den Spielplan der Rückrunde.' },
     { id: '2026-11-20', datum: '2026-11-20', titel: 'Die taktische Metamorphose der Teutonia-Handballerinnen', src: 'assets/podcast/2026-11-20-taktische-metamorphose.m4a', dauer: 1264,
       text: 'Die erste Folge: Was die Spieldaten über die Saison der 1. Damen verraten.' },
   ];
-  const folgeUrl = f => new URL(f.src, location.href).href;
+  // Teilen: eigene Folgenseite mit Vorschaubild (Open Graph), sonst die Audiodatei direkt
+  const folgeUrl = f => new URL(f.seite || f.src, location.href).href;
   const datumDe = s => { const [j, m, t] = s.split('-').map(Number); return `${t}. ${['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'][m - 1]} ${j}`; };
   // ================= Training (app/training.js) =================
   // Planer ohne KI aus der Übungsbibliothek, dazu der Trainingsplaner mit Claude (Artifact) für individuelle Pläne.
@@ -1256,7 +1257,7 @@
   function seitePodcast() {
     const kopf = seitenkopf('Analyse-Podcast', `${esc(PODCAST.titel)} · jeden Freitag`);
     const folge = (f, neu) => `<article class="folge${neu ? ' neu' : ''}">
-        <img class="folge-cover" src="${PODCAST.cover}" alt="Cover ${esc(PODCAST.titel)}" width="${neu ? 200 : 72}" height="${neu ? 200 : 72}" loading="lazy">
+        <img class="folge-cover" src="${f.cover || PODCAST.cover}" alt="Cover ${esc(PODCAST.titel)}" width="${neu ? 200 : 72}" height="${neu ? 200 : 72}" loading="lazy">
         <div class="folge-txt">
           <span class="micro">${neu ? 'Neue Folge · ' : ''}${datumDe(f.datum)} · ${Math.round(f.dauer / 60)} Min.</span>
           <h3>${esc(f.titel)}</h3>
@@ -1267,7 +1268,7 @@
             <button class="btn" data-aktion="folgeLink" data-folge="${f.id}">Link kopieren</button>
             <a class="btn" href="${f.src}" download>${ico('download', 1)} Herunterladen</a>
           </div>
-          <div class="folge-link cap t2">Direktlink: <a href="${f.src}" target="_blank" rel="noopener">${esc(folgeUrl(f))}</a></div>
+          <div class="folge-link cap t2">Direktlink: <a href="${f.seite || f.src}" target="_blank" rel="noopener">${esc(folgeUrl(f))}</a></div>
         </div>
       </article>`;
     const [erste, ...rest] = FOLGEN;
