@@ -187,12 +187,13 @@
     const k1 = ctx.font; ctx.font = `${g1}px ${F.titel}`; const b1 = ctx.measureText(z1).width; ctx.font = k1;
     funke(ctx, W / 2 + b1 / 2 + 6, y - g2 * 0.86 - luecke - g1 * 0.8, g1 * 0.11, '#F5C21B');
     funke(ctx, W / 2 + b1 / 2 + g1 * 0.2, y - g2 * 0.86 - luecke - g1 * 0.58, g1 * 0.06, '#F5C21B');
-    // FREITAG als schräges gelbes Etikett
+    // Wochentag (FREITAG, MITTWOCH …) als schräges gelbes Etikett
+    const tag = d.tag || 'FREITAG';
     y += luecke * 2.4 + eg * 0.65;
     ctx.save(); ctx.translate(W / 2, y); ctx.rotate(-0.04); ctx.font = `${eg}px ${F.titel}`; ctx.textAlign = 'center';
-    const ew = ctx.measureText('FREITAG').width + eg * 0.9, eh = eg * 0.62;
+    const ew = ctx.measureText(tag).width + eg * 0.9, eh = eg * 0.62;
     ctx.fillStyle = '#F5C21B'; ctx.beginPath(); ctx.moveTo(-ew / 2 + 18, -eh); ctx.lineTo(ew / 2 + 18, -eh); ctx.lineTo(ew / 2 - 18, eh); ctx.lineTo(-ew / 2 - 18, eh); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = FARBE.schwarz; ctx.textBaseline = 'middle'; ctx.fillText('FREITAG', 0, eg * 0.04); ctx.restore();
+    ctx.fillStyle = FARBE.schwarz; ctx.textBaseline = 'middle'; ctx.fillText(tag, 0, eg * 0.04); ctx.restore();
     ctx.textBaseline = 'alphabetic';
     fussZeichnen(ctx, d, L, H, T);
     return c;
