@@ -1195,7 +1195,7 @@
   // Folgen von „Kattas AI-Analyse Freitag“. Audio liegt in app/assets/podcast/, neue Folgen oben in FOLGEN eintragen.
   const PODCAST = { titel: 'Kattas AI-Analyse Freitag', cover: 'assets/podcast/cover.jpg' };
   const FOLGEN = [
-    { id: '2026-12-16', datum: '2026-12-16', titel: 'Handball ohne Trainer dank eigener KI', src: 'assets/podcast/2026-12-16-platz-drei.m4a', dauer: 1504,
+    { id: '2026-12-16', datum: '2026-12-16', titel: 'Teutonia 10 ohne Trainer auf Platz drei', src: 'assets/podcast/2026-12-16-ohne-trainer-platz-drei.m4a', dauer: 1212,
       text: 'Platz drei zum Fest: die Wertung gegen Alstertal, das 22:8 gegen St. Pauli und das Warten auf den Spielplan der Rückrunde.' },
     { id: '2026-11-20', datum: '2026-11-20', titel: 'Die taktische Metamorphose der Teutonia-Handballerinnen', src: 'assets/podcast/2026-11-20-taktische-metamorphose.m4a', dauer: 1264,
       text: 'Die erste Folge: Was die Spieldaten über die Saison der 1. Damen verraten.' },
