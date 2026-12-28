@@ -1120,6 +1120,17 @@
 
   // ================= Kattas AI-Analyse Freitag =================
   // Cover-Bild für das Freitags-Format, nur Titel ohne Inhalte.
+  // Slideshow „Spielplan Rückrunde“ (fertige Bilder in app/assets/social/)
+  const SPIELPLAN_BILDER = ['assets/social/rueckrunde-1.png', 'assets/social/rueckrunde-2.png'];
+  document.addEventListener('click', async e => {
+    const b = e.target.closest && e.target.closest('[data-spielplan-teilen]'); if (!b) return;
+    try {
+      const blob = await (await fetch(b.dataset.spielplanTeilen)).blob();
+      const file = new File([blob], b.dataset.spielplanTeilen.split('/').pop(), { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'Spielplan Rückrunde' });
+      else window.open(b.dataset.spielplanTeilen, '_blank');
+    } catch (err) { /* abgebrochen */ }
+  });
   const AI_BILD = { id: 'ai-analyse', ai: true, titel: 'Kattas AI-Analyse Freitag', tag: 'FREITAG' };
   const AI_BILDER = [AI_BILD, { id: 'ai-analyse-mi', ai: true, titel: 'Kattas AI-Analyse Mittwoch', tag: 'MITTWOCH' }];
   const aiDaten = g => ({ art: 'ai', tag: (g && g.tag) || 'FREITAG', ort: `${VEREIN} · ${HEIMHALLE}` });
@@ -1183,7 +1194,9 @@
       { eyebrow: `Danke an ${SPONSOR.name}`, fuss: 'Zwei Varianten: Logo groß in der Mitte oder mit dem Trikotfoto. Format oben wählen.' });
     const aiK = modul('Kattas AI-Analyse', `<div class="ebild-raster">${AI_BILDER.map(b => `<div class="ebild-karte">${ergebnisBildHtml(b, true)}</div>`).join('')}</div>`,
       { eyebrow: 'Cover · Freitag und Mittwoch', fuss: 'Cover für das Analyse-Format, zum Beispiel als Instagram-Beitrag, Story oder Podcast-Bild. Format oben wählen.' });
-    return `${kopf}${leiste}${vorSpiel}${aiK}${ankuend}${ergebn}${sponsoren}<div class="mkopf" style="margin-top:8px"><div><span class="micro">Immer da</span><h2 class="titel">Mehr zum Teilen</h2></div></div><div class="zwei-sp">${songK}${newsroom()}</div>
+    const plan = SPIELPLAN_BILDER.length ? modul('Spielplan Rückrunde', `<div class="ebild-raster">${SPIELPLAN_BILDER.map((b, i) => `<div class="ebild-karte"><img src="${b}" alt="Spielplan Rückrunde, Slide ${i + 1} von ${SPIELPLAN_BILDER.length}" style="width:100%;border-radius:12px;display:block" loading="lazy"><div class="aktionen" style="margin-top:8px"><button class="btn prim wa-knopf" data-spielplan-teilen="${b}">${ico('teilen', 1)} Bild teilen</button><a class="btn" href="${b}" download>${ico('download', 1)} Speichern</a></div></div>`).join('')}</div>`,
+      { eyebrow: 'Slideshow für Instagram · 2 Slides', fuss: 'Termine aus dem HHV-Spielplan vom 28.12.2026. Beide Bilder nacheinander als Karussell posten.' }) : '';
+    return `${kopf}${leiste}${plan}${vorSpiel}${aiK}${ankuend}${ergebn}${sponsoren}<div class="mkopf" style="margin-top:8px"><div><span class="micro">Immer da</span><h2 class="titel">Mehr zum Teilen</h2></div></div><div class="zwei-sp">${songK}${newsroom()}</div>
       <p class="fussnote">Formate: Feed 4:5 für Instagram-Beiträge und WhatsApp, Quadrat 1:1, Story 9:16 für Instagram-Story und WhatsApp-Status. „Bild teilen“ öffnet am Handy das Teilen-Menü.</p>`;
   }
   async function songTeilen(x = SONG) {
