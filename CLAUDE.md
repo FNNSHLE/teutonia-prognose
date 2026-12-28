@@ -46,6 +46,7 @@ daten/fotos/               Generated: <playerId>.jpg (128 px) + quellen.txt (pla
 daten/profile.js           Hand-maintained: window.HB_PROFILE = { playerId: {name, position: [TW|LA|RL|RM|RR|RA|KM], satz, aemter: []} }, own team only
 daten/berichte.js          Hand-maintained: window.HB_BERICHTE = { matchId: { einschub } } – own paragraph in the Instagram match report
 daten/ergebnisse.js        Hand-maintained: window.HB_ERGEBNISSE = { matchId: {heim, gast, hzHeim, hzGast} } – final score while handball.net still shows the match as running
+daten/termine.js           Hand-maintained: window.HB_TERMINE = { matchId: {datum: 'YYYY-MM-DDTHH:MM', halle, adresse?} } – kick-offs from the HHV schedule while handball.net shows „Termin folgt“
 daten/urteile.js           Hand-maintained: window.HB_URTEILE = { matchId: {heim, gast, notiz} } – points for off-court decisions until handball.net's table counts them
 daten/zusagen.js           Hand-maintained: window.HB_ZUSAGEN = { immerRaus: [playerId], <matchId>: {stand, dabei: [playerId]} } from SpielerPlus; seeds the optimiser once per stand
                            immerRaus players stay visible but greyed out and are excluded from the Matchplan (Bmp), Kabinenblatt and WhatsApp text

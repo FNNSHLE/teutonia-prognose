@@ -45,15 +45,18 @@
     // 0:0 bei einem beendeten Spiel ist eine Wertung am grünen Tisch (z. B. Absage), kein echtes Ergebnis
     const hat = typeof r.local === 'number' && typeof r.visitor === 'number' && !(r.local === 0 && r.visitor === 0);
     const inst = m.field && m.field.installation;
+    // Termin aus dem HHV-Spielplan (daten/termine.js), solange handball.net noch „Termin folgt“ zeigt
+    const ter = /T00:00:00/.test(m.date) && !fertig && (window.HB_TERMINE || {})[m.id];
+    const datumStr = ter ? `${ter.datum}:00+00:00` : m.date;
     return {
-      id: m.id, runde: m.round, datum: new Date(m.date), terminOffen: /T00:00:00/.test(m.date),
+      id: m.id, runde: m.round, datum: new Date(datumStr), terminOffen: /T00:00:00/.test(datumStr), terminHand: !!ter,
       heim: m.local.id, gast: m.visitor.id,
       toreHeim: hat ? r.local : null, toreGast: hat ? r.visitor : null,
       gewertet: fertig && hat, urteil: fertig && !hat, offen: !fertig,
       hand: !!hand,
       hzHand: hand && typeof hand.hzHeim === 'number' ? { heim: hand.hzHeim, gast: hand.hzGast } : null,
-      halle: inst ? String(inst.name || '').replace(/^\d+\s*[-–]\s*/, '') : (m.field && m.field.name) || '',
-      adresse: inst && inst.address ? inst.address : '',
+      halle: inst ? String(inst.name || '').replace(/^\d+\s*[-–]\s*/, '') : (m.field && m.field.name) || (ter && ter.halle) || '',
+      adresse: inst && inst.address ? inst.address : (ter && ter.adresse) || '',
       lat: inst && inst.latitude, lon: inst && inst.longitude,
     };
   }).filter(g => g.heim && g.gast).sort((a, b) => a.datum - b.datum || a.runde - b.runde);
